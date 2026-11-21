@@ -34,7 +34,7 @@ at `4348b20`, which was `main` when the worktree was cut. Line numbers are in th
 | G52 | The long form reserves the landing | "The builders' work stays in their worktrees; landing it is yours." | `docs/choices/skills.md:154` |
 | G53 | The unreleased changelog says no branch is pushed | "`/delegate` and `/autopilot` read it as they read the agent may commit: the builder commits on its branch, and no branch is pushed." | `CHANGELOG.md:22-23` |
 | G54 | The usage reading is the account's, not the session's | `get_usage`: "The plan limits are the account's either way", with percent used and reset time for the 5-hour and weekly windows | the tool's definition in this session, 2026-10-16 |
-| G55 | The next free row number is 112 | The archive's `passoff/` holds 108, 109 and 111; the board's highest row is 110 | `ls ~/Projects/archive/personal-config/passoff`; `PASSOFF.md:15` (main checkout) |
+| G55 | The next free row number is 112 | The archive's `passoff/` holds 108, 109 and 111; the board's highest row is 110 | `ls ~/Developer/zach-short/archive/personal-config/passoff`; `PASSOFF.md:15` (main checkout) |
 | G56 | `doctor` scans this folder | `relative-dates` flags the relative-date words its pattern lists; `placeholders` flags a double-braced token in a prose line of any doc; `absence-evidence` flags an absence claim with no search beside it | `src/doctor/rules/relative-dates.ts:13`, `placeholders.ts:16`, `absence-evidence.ts:5` |
 | G57 | `main` moved after the scope | `ea67b0c` folded three items; `4348b20` taught `doctor` a nested board; neither touches the skills, their templates or their tests | `git log --stat ea67b0c..4348b20` |
 
@@ -275,7 +275,7 @@ Under section 6, first bullet:
 
 > **Amended 2026-10-16.** Under `agent-pushes`, `/passoff` carries one added sentence (autonomous-autopilot D10) and `/clean-up` and `/close-out` carry the run's own commit in place of the owner's blocks (D7). The other policies render the bytes above.
 
-One more pointer, in `~/Projects/archive/personal-config/worktree-sweep/SCOPE.md`'s status line: "Under
+One more pointer, in `~/Developer/zach-short/archive/personal-config/worktree-sweep/SCOPE.md`'s status line: "Under
 `agent-pushes` a landed row's worktrees pass the existing merged-and-clean check
 (autonomous-autopilot D1, 2026-10-16); this sweep stays needed under `print-blocks` and
 `agent-commits`."

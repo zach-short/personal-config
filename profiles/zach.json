@@ -1,7 +1,7 @@
 {
   "profile": "zach",
   "projectsDir": "~/Projects",
-  "archiveHome": "~/Projects/archive/<repo>",
+  "archiveHome": "~/Developer/zach-short/archive/<repo>",
   "identity": {
     "githubLogin": "zach-short"
   },

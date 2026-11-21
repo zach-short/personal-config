@@ -40,7 +40,7 @@ continues from G43.
 | G36 | So an archive folder named `passoff/` makes every live mention of the word a finding | The word is in the live folder's name, in `personal-config passoff next`, in every rendered skill that names the command, and in this file | follows from G35 and D6, D7 |
 | G37 | `write-plan` has no removal | Every planned change is a create or an edit. `archive` moves folders with `rename` and `gitMove` outside the plan, so a move gets no preview line, no backup and no undo | `src/lib/write-plan.ts`; `src/commands/archive.ts:1,8-14` |
 | G38 | Dials are answers inside `.personal-config.json`, not top-level keys | `doctor.ledgerCharCeiling` is read from `config.answers`, and the rule is built per root for that reason | `src/doctor/index.ts:57-62`; `src/doctor/rules/ledger-fold-ceiling.ts:15` |
-| G39 | A 200-character cap on every cell removes about a quarter of a large table, not most of it | ezhomesteading's table is 101,016 characters in 180 rows; the excess over 200 across all cells is 28,610. Capped, the table is about 76,000 | count per column, 2026-10-15, over `~/Projects/ezhomesteading/PASSOFF.md` |
+| G39 | A 200-character cap on every cell removes about a quarter of a large table, not most of it | ezhomesteading's table is 101,016 characters in 180 rows; the excess over 200 across all cells is 28,610. Capped, the table is about 76,000 | count per column, 2026-10-15, over `~/Developer/dan-short/ezhomesteading/PASSOFF.md` |
 | G40 | After the cap, `DONE` rows are most of every table | Capped `DONE` rows against all other rows: ezhomesteading 52,070 against 24,116; personal-config 25,956 against 1,382; felto 13,953 against 2,225; usdeed 9,304 against 395 | same count, four boards |
 | G41 | "Files it owns" is the column the cap cuts most often | Cells over 200 by column. personal-config: files 22, waits on 10, none else. ezhomesteading: files 54, task 52, status 43, waits on 6. felto: files 18. usdeed: status 19, files 6 | same count |
 | G42 | The collision check compares exact path tokens | `sharedFiles` splits the cell on commas and semicolons and intersects the tokens. `src/` and `src/lib/x.ts` do not match | `src/lib/board.ts:140-155` |
@@ -374,7 +374,7 @@ directories; and capping it like every cell, as GATE 1's answer reads literally.
 ### D18. A migrated board's `DONE` row with no file leaves the table with a file written for it (2026-10-16)
 
 Decided by Zach at ezhomesteading's workflow-refinement GATE 2, 2026-10-16 12:18 EDT: his answer to
-that plan's BD-2 was "Amend D16 upstream" (`~/Projects/ezhomesteading/docs/incomplete/workflow-refinement/PLAN.md`
+that plan's BD-2 was "Amend D16 upstream" (`~/Developer/dan-short/ezhomesteading/docs/incomplete/workflow-refinement/PLAN.md`
 §7, the decision in its §1). **Amends** D16's last two sentences.
 
 On a migrated board (D12: its items folder exists), `fold board` treats a `DONE` row that has no

@@ -10,7 +10,7 @@
 
 You pick up personal-config, a Bun and TypeScript CLI that asks a person how they work and writes the matching documents (skills among them) into their repos. Other people clone and run it. You add a third way for `/delegate` to land a signed-off item: through wk's queue, for a profile that sets `landStep: "wk"`.
 
-Read, in this order: `CLAUDE.md` (the rules that get broken); `docs/conventions-ts.md`; `src/render/skills.ts` at `Landing` and `landingOf` (about lines 322 to 343), `delegateVars` (about line 350), `builderRule` (about line 405), `landStep` (about line 467), and every other `landing ===` branch (`grep -n "landing ===" src/render/skills.ts`); `templates/skills/delegate.md` in full; `tests/land-step-key.test.ts`; `docs/choices/commit-policy.md` from line 105. For wk's side, read wk's README sections "Land work through the queue" and "Gate each batch before it lands" in `/Users/zachshort/Projects/wk/README.md` (read it there and never write there).
+Read, in this order: `CLAUDE.md` (the rules that get broken); `docs/conventions-ts.md`; `src/render/skills.ts` at `Landing` and `landingOf` (about lines 322 to 343), `delegateVars` (about line 350), `builderRule` (about line 405), `landStep` (about line 467), and every other `landing ===` branch (`grep -n "landing ===" src/render/skills.ts`); `templates/skills/delegate.md` in full; `tests/land-step-key.test.ts`; `docs/choices/commit-policy.md` from line 105. For wk's side, read wk's README sections "Land work through the queue" and "Gate each batch before it lands" in `/Users/zachshort/Developer/zach-short/wk/README.md` (read it there and never write there).
 
 Session rules, restated here because this prompt is read alone:
 

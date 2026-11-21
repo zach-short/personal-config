@@ -59,7 +59,7 @@ de-duplicated by `tool_use` id, because each call appears on two lines of the fi
 ### The overnight run, ezhomesteading, 2026-10-03
 
 Source: transcript `~/.claude/projects/-Users-zachshort-Projects-ezhomesteading/f65b3c49-a89b-4b33-9cf4-63a566ad09a4.jsonl`
-and the records in `~/Projects/archive/ezhomesteading/overnight-2026-10-03/`.
+and the records in `~/Developer/zach-short/archive/ezhomesteading/overnight-2026-10-03/`.
 
 | # | Claim | Verified state | Citation |
 |---|---|---|---|
@@ -70,7 +70,7 @@ and the records in `~/Projects/archive/ezhomesteading/overnight-2026-10-03/`.
 | G25 | The end | 06:22:57 `ScheduleWakeup` with `stop: true`; 06:22:58 `PushNotification`. Context at the stop: 767,008 tokens on `claude-opus-5-5` | transcript |
 | G26 | No automatic compaction | Both compactions are `manual`: 07:46 (776,070 tokens before) and 09:54 (504,727). The session ran `opus[1m]` | transcript `compact_boundary` records; `~/.claude/settings.json:11` |
 | G27 | Context against the standard's ceiling | The orchestrator passed 300k at 00:47, 400k at 01:15, 600k at 05:13 and 700k at 05:53. Part 5's Default ceiling is ~400k, landing from ~300k, measured 2026-08-16 | transcript usage records; `standard/AGENT-PRACTICES.boilerplate.md`, Part 5 |
-| G28 | What it left | One worktree per row, uncommitted, with commit blocks; one ledger step for the whole run (ezhomesteading HANDOFF 30). The real landing was a separate session: HANDOFF 31, 26 branches through one integration branch, merge `a2a7d026b`, not pushed. Rows went `DONE, HANDOFF 31` only after it | `~/Projects/ezhomesteading/HANDOFF.md:500`, `:508`; `PASSOFF.md:56-76` there |
+| G28 | What it left | One worktree per row, uncommitted, with commit blocks; one ledger step for the whole run (ezhomesteading HANDOFF 30). The real landing was a separate session: HANDOFF 31, 26 branches through one integration branch, merge `a2a7d026b`, not pushed. Rows went `DONE, HANDOFF 31` only after it | `~/Developer/dan-short/ezhomesteading/HANDOFF.md:500`, `:508`; `PASSOFF.md:56-76` there |
 | G29 | The rundown's shape | One paragraph; what is done; landing rehearsal; defects found and not fixed; merge order and collisions; judgment calls; decisions waiting for the owner; commit blocks | `OVERNIGHT-2026-10-03.md` headings, lines 7-123 |
 | G30 | Policy calls the orchestrator took | Builders did not edit the board or the ledger; the orchestrator recorded centrally. Fable subagents built rows 36 and 39 against `model-routing.md`, because Zach asked for Fable work that night | `OVERNIGHT-2026-10-03.md:91-104` |
 | G31 | Hazards the run hit | Two rows created migration 0130 (`:82`). Rows 36, 39 and 51 shared files their rows did not each list (`:83-90`). A memory gate held web builds at 02:30 (16 GB machine, 4.5 GB swap). Auto mode turned off at about 00:25 and Zach was asked to turn it back on. Every Fable review of a money row found a real defect (`:95`); row 36 took four review rounds | `OVERNIGHT-2026-10-03.md`; `orchestrator-state.md`, standing orders and Queue |

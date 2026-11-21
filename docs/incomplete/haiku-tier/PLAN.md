@@ -181,7 +181,7 @@ Already resolved in `DESIGN.md` §4 (D1–D3); none newly opened by planning.
 - `tests/golden/full-track.json` and `tests/fixtures/` are git-ignored/generated — verified via
   `.gitignore` inspection 2026-09-22 — so Phase 4's regeneration is required, not optional, and
   cannot be skipped by "it wasn't in git status."
-- No archive exists yet for this repo (`~/Projects/archive/personal-config/` absent, checked
+- No archive exists yet for this repo (`~/Developer/zach-short/archive/personal-config/` absent, checked
   2026-09-22) — irrelevant to this plan directly, but means Stage 8 close-out for this effort
   will be creating that directory for the first time, not moving into an existing one.
 

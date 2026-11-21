@@ -19,7 +19,7 @@ Status: RATIFIED, 2026-09-22. Was `SCOPE.md` before GATE 1; see git history for 
 | That boilerplate's content is off-limits outside its own version line | "Edit `standard/AGENT-PRACTICES.boilerplate.md`'s content. Only its version header line is in scope" | [CLAUDE.md](../../../CLAUDE.md), "Never do this" |
 | The *existing* Mechanical tier is already defined as "fastest, cheapest," and its worked examples already overlap the job list this request supplies | "Mechanical — your fastest, cheapest model," used for "close-out sweeps, a bounded rename, doc reconciliation" | [docs/choices/model-tiers.md:10](../../../docs/choices/model-tiers.md), [:22-23](../../../docs/choices/model-tiers.md) |
 | Nothing about a fourth tier was already decided or rejected here | No hits for "haiku", "4th tier", "4-tier", "fourth tier" in HANDOFF.md, PASSOFF.md, CHANGELOG.md, or `docs/choices/*.md` | `grep -in` run 2026-09-22 |
-| No archive exists yet for this repo | `~/Projects/archive/personal-config/` does not exist | `ls` run 2026-09-22, per `archiveHome` in [profiles/zach.json:2](../../../profiles/zach.json) |
+| No archive exists yet for this repo | `~/Developer/zach-short/archive/personal-config/` does not exist | `ls` run 2026-09-22, per `archiveHome` in [profiles/zach.json:2](../../../profiles/zach.json) |
 | Part 4 of the shipped standard already requires every phase/board item to state its own driver model | "Every phase or board item states its driver, and the close-out repeats it" | [standard/AGENT-PRACTICES.boilerplate.md:496-497](../../../standard/AGENT-PRACTICES.boilerplate.md) |
 
 ## 2. What this is

@@ -147,8 +147,8 @@ describe('what the hash covers', () => {
   });
 
   test('a resolved archive home is not the same config as the template it came from', async () => {
-    const template = testConfig({ archiveHome: '~/Projects/archive/<repo>' });
-    const resolved = testConfig({ archiveHome: '~/Projects/archive/leaf' });
+    const template = testConfig({ archiveHome: '~/Developer/zach-short/archive/<repo>' });
+    const resolved = testConfig({ archiveHome: '~/Developer/zach-short/archive/leaf' });
     expect(await configHash(template)).not.toBe(await configHash(resolved));
   });
 });

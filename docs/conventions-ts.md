@@ -193,6 +193,6 @@ person's rather than anyone's. Those belong in `profiles/*.json`, or in `docs/ch
 labelled as a worked example. A test greps for it.
 
 ```ts
-// right: archiveHome: '~/Projects/archive/<repo>'   // in profiles/zach.json
-// wrong: const ARCHIVE = '~/Projects/archive';      // in src/lib/paths.ts
+// right: archiveHome: '~/Developer/zach-short/archive/<repo>'   // in profiles/zach.json
+// wrong: const ARCHIVE = '~/Developer/zach-short/archive';      // in src/lib/paths.ts
 ```

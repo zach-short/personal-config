@@ -75,9 +75,9 @@ cmd_shell() {
 # after `bun link`) — only take over for our own subcommands, so `personal-config setup` run
 # against some OTHER repo still reaches the real, installed CLI.
 personal-config() {
-  local subs; subs=("cd" "--complete" "--version" "-v" "--v" $("$HOME/Projects/personal-config/scripts/personal-config" --complete | cut -d: -f1))
+  local subs; subs=("cd" "--complete" "--version" "-v" "--v" $("$HOME/Developer/zach-short/personal-config/scripts/personal-config" --complete | cut -d: -f1))
   if [[ $# -eq 0 || " ${subs[*]} " == *" $1 "* ]]; then
-    if [[ "$1" == "cd" ]]; then cd "$HOME/Projects/personal-config"; else "$HOME/Projects/personal-config/scripts/personal-config" "$@"; fi
+    if [[ "$1" == "cd" ]]; then cd "$HOME/Developer/zach-short/personal-config"; else "$HOME/Developer/zach-short/personal-config/scripts/personal-config" "$@"; fi
   else
     command personal-config "$@"
   fi

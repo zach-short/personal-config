@@ -2,7 +2,7 @@
 
 **Status:** `RATIFIED`. Opened 2026-10-16 by board item 108, on Opus 5.5. Owner: Zach. Split
 from item 101 (the leftovers design D2, archived 2026-10-16 to
-`~/Projects/archive/personal-config/setup-global-leftovers/DESIGN.md`). GATE 1 was answered
+`~/Developer/zach-short/archive/personal-config/setup-global-leftovers/DESIGN.md`). GATE 1 was answered
 2026-10-16 (§7). This file was `SCOPE.md` until 2026-10-16, when the answers were written in
 below as D1 to D6. From here it changes by amendment only: a new dated decision or an
 `As built:` note, never an edit to a decision in place. `PLAN.md` beside it orders the build.
@@ -67,7 +67,7 @@ global body reading a per-target answer takes the first target's.
   and the answers their bodies read move to the target. The rest stands: the other six skills,
   the light track's set of two (DIAL-6), and `commits.md` reading the person's `usesGit`.
 - **init-command D2's §2 file list**
-  (`~/Projects/archive/personal-config/init-command/DESIGN.md:102`). Amended: `init` now writes
+  (`~/Developer/zach-short/archive/personal-config/init-command/DESIGN.md:102`). Amended: `init` now writes
   the folder's two skill files. D2's rule stands, because both files sit inside the folder, and
   `init` still removes nothing under `~/.claude`.
 - **init-command D6's notice** (the same file, `:153-160`) no longer covers `/close-out` and
@@ -108,7 +108,7 @@ removed.
 | F9 | What a shared skill's body depends on | `shapeOf` reads `workKind`, `usesGit`, weight, `hasBoard` and `workRecordShape`; `namesOf` reads the target's adopted ledger, board and items-folder names. The first three are per run; the last two are per target (`workRecordShape` reads `ctx.repo.workProfile`, which `planRepo` sets from `scan.impliedProfile`) | `src/render/skills.ts:123-150`; `src/render/context.ts:111-123`; `src/commands/setup.ts:196-197` |
 | F10 | The skill *set* inside one run is already a union | Holds. `leftovers` runs after `dedupe`, so "a path any target renders is kept: two targets on two tracks keep both tracks' files". Across runs it is not a union (F2, F6) | `src/commands/setup.ts:293-306` |
 | F11 | One track is saved for the person | Holds. `config.json` `globalAnswers` holds the last run's `workKind`, `configWeight` and `usesGit` | `src/render/user-config.ts:27,43` |
-| F12 | The settled model is one track for the global layer | Holds. init-command D2: "`init` never writes `~/.claude`"; D6: one printed line when the folder's track differs, and "`init` changes nothing because of it". D6's own defense names this defect: "a non-code folder gets a short router while the installed skills are the code set" | `~/Projects/archive/personal-config/init-command/DESIGN.md:102,153-160` |
+| F12 | The settled model is one track for the global layer | Holds. init-command D2: "`init` never writes `~/.claude`"; D6: one printed line when the folder's track differs, and "`init` changes nothing because of it". D6's own defense names this defect: "a non-code folder gets a short router while the installed skills are the code set" | `~/Developer/zach-short/archive/personal-config/init-command/DESIGN.md:102,153-160` |
 | F13 | Claude Code loads project skills from `<repo>/.claude/skills/<name>/SKILL.md` | Holds per the docs: "Project ... Sessions in this repository" | Context7 `/websites/code_claude`, page `slash-commands`, "Choose where skills load" |
 | F14 | On a name clash, the personal skill wins over the project skill | Holds per the docs: "Enterprise over personal, and personal over project. With `deploy` in both `~/.claude/skills/` and the project's `.claude/skills/`, `/deploy` runs the personal one" | Context7, page `slash-commands`, "Resolve skills that share a name" |
 | F15 | Claude Code loads project rules from `<cwd>/.claude/rules/*.md` and every parent's | Holds per the docs. Levels are additive, with "no hard precedence rule between levels" | Context7, page `agent-sdk/claude-code-features`, "CLAUDE.md load locations" |

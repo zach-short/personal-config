@@ -101,9 +101,9 @@ Every row was checked in this worktree at `52a3838`, fast-forwarded from `eb92e6
 | No JSX setup | `tsconfig.json` sets no `jsx` option | `grep -n jsx tsconfig.json` returned nothing |
 | The longest long form | `docs/choices/hooks.md`, 509 lines; 39 long forms in all | `wc -l docs/choices/*.md` |
 | A setup preview is long | 99 lines for a `--yes --dry-run` run with no repos picked | `bun run src/cli.ts setup --profile starter --yes --dry-run` |
-| `wk`'s terminal rule | A bare `wk` draws setup only when stdin and stdout are both character devices | `~/Projects/wk/cmd/wk/main.go:169` |
-| `wk`'s frame | Header with a rule, 20-column rail, rounded panel up to 64 columns, key hints under it; the panel shrinks to fit and has a 36-column floor | `~/Projects/wk/internal/setup/view.go:32`, `:93` |
-| `wk`'s home screen | A summary, then "Open the hive", "Refresh the template", "Quit"; a config that fails to load leaves only "Quit" | `~/Projects/wk/internal/setup/model.go:308`, `view.go:331` |
+| `wk`'s terminal rule | A bare `wk` draws setup only when stdin and stdout are both character devices | `~/Developer/zach-short/wk/cmd/wk/main.go:169` |
+| `wk`'s frame | Header with a rule, 20-column rail, rounded panel up to 64 columns, key hints under it; the panel shrinks to fit and has a 36-column floor | `~/Developer/zach-short/wk/internal/setup/view.go:32`, `:93` |
+| `wk`'s home screen | A summary, then "Open the hive", "Refresh the template", "Quit"; a config that fails to load leaves only "Quit" | `~/Developer/zach-short/wk/internal/setup/model.go:308`, `view.go:331` |
 
 ### Library facts, measured 2026-10-16
 

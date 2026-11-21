@@ -25,7 +25,7 @@ Added by Phase 1, re-checked at `fc296fc` on 2026-10-15. G35, G38 and G42 hold a
 
 | # | Claim | Verified state | Citation |
 |---|---|---|---|
-| G50 | `archived-citations` sees an archive only when the archive sits inside the doctor root | Each root is checked alone: `runDoctorOn` collects one root's docs, and every doc under an archive index's directory is excluded. An archive home outside the repo (this repo's case) gives the rule nothing to report, before or after D15. G36's hazard is real for an in-tree archive home and for a root that encloses several repos' archives (`doctor ~/Projects/archive` style) | `src/doctor/index.ts` `runDoctorOn`, `archivedInfo`; Phase 1 proof |
+| G50 | `archived-citations` sees an archive only when the archive sits inside the doctor root | Each root is checked alone: `runDoctorOn` collects one root's docs, and every doc under an archive index's directory is excluded. An archive home outside the repo (this repo's case) gives the rule nothing to report, before or after D15. G36's hazard is real for an in-tree archive home and for a root that encloses several repos' archives (`doctor ~/Developer/zach-short/archive` style) | `src/doctor/index.ts` `runDoctorOn`, `archivedInfo`; Phase 1 proof |
 | G51 | `archive-index` reports an archive `passoff/` folder that has no index line | "`passoff/` exists but has no line in this index". D6's line `- **passoff/<file>** ...` contains `passoff/` and clears it once one item is folded; an empty folder made ahead of a fold, or a fold that writes the file before its line, trips it. Not in Phase 1's files | `src/doctor/rules/archive-index.ts`; Phase 1 proof, scratch archive |
 | G52 | The ledger's next free step was 108 on 2026-10-15, not 107 | Step 107 recorded the design itself | `bun run src/cli.ts handoff step`, 2026-10-15 |
 
@@ -33,7 +33,7 @@ Added by Phase 2, re-checked at `5eb3590` on 2026-10-15. G38, G42 and G45 hold a
 
 | # | Claim | Verified state | Citation |
 |---|---|---|---|
-| G53 | None of the three proof repos has an items folder, and a 1.x board can carry `DONE` with a date and no step | `ls ~/Projects/{ezhomesteading,felto,usdeed}/passoff` finds nothing. ezhomesteading row 148 reads `DONE 2026-10-13: P0 to P6 committed ...`, a finding at `5eb3590`. So D12 holds only if "migrated" is read from the folder on disk, and only the exact cell `DONE - <date>` is the new form | `ls`; `~/Projects/ezhomesteading/PASSOFF.md:171`; baseline `doctor` run |
+| G53 | None of the three proof repos has an items folder, and a 1.x board can carry `DONE` with a date and no step | `ls ~/Projects/{ezhomesteading,felto,usdeed}/passoff` finds nothing. ezhomesteading row 148 reads `DONE 2026-10-13: P0 to P6 committed ...`, a finding at `5eb3590`. So D12 holds only if "migrated" is read from the folder on disk, and only the exact cell `DONE - <date>` is the new form | `ls`; `~/Developer/dan-short/ezhomesteading/PASSOFF.md:171`; baseline `doctor` run |
 | G54 | `parseBoard` keeps column positions but not the header's names | `BoardColumns` holds seven indexes; `row-cell-ceiling` has to name the column of each cell it reports, so `Board` gains the header cells. `src/lib/board.ts` is not in this phase's row | `src/lib/board.ts` `headerColumns` |
 
 Added by Phase 3, re-checked at `189642d` on 2026-10-15. G37, G38 and G50 hold as written.
@@ -48,7 +48,7 @@ Added by Phase 4, re-checked at `fe0187a` on 2026-10-15. G44 and G53 hold as wri
 
 | # | Claim | Verified state | Citation |
 |---|---|---|---|
-| G58 | ezhomesteading's ledger is stamped `adapted` | Line 1 ends ` · adapted`, so `fold migrate` refuses it until the marker is off | `~/Projects/ezhomesteading/HANDOFF.md:1` |
+| G58 | ezhomesteading's ledger is stamped `adapted` | Line 1 ends ` · adapted`, so `fold migrate` refuses it until the marker is off | `~/Developer/dan-short/ezhomesteading/HANDOFF.md:1` |
 | G59 | ezhomesteading files items under range headings | Eleven `### 26–30.`-style headings and five level-2 prose sections sit among the item sections. `ITEM_HEADING` does not match a range, so they stay on the board, and their 44 rows have no file and no section | `grep -n '^#' PASSOFF.md` on a copy |
 | G60 | This repo's ledger has 113 steps; the next free number was 114 | Step 114 recorded Phase 4 | `bun run src/cli.ts handoff step`, 2026-10-15 |
 
@@ -76,7 +76,7 @@ item 85 is `DONE - HANDOFF 111`, and its findings became rows 95 to 98, of which
 Added by Phase 7, re-checked at `8152a42` on 2026-10-15, with Phase 6 signed off and not
 committed in the same checkout. G43 holds (`/PART0-PROMPT.md` is still the one uncommitted line in
 `.gitignore`). G47 is resolved: item 82 is `DONE - HANDOFF 110` and handed its standard edit to
-this phase (`~/Projects/archive/personal-config/context-ceilings/SCOPE.md` §7). G64 holds.
+this phase (`~/Developer/zach-short/archive/personal-config/context-ceilings/SCOPE.md` §7). G64 holds.
 
 | # | Claim | Verified state | Citation |
 |---|---|---|---|
@@ -243,7 +243,7 @@ test for `1` against a folder holding `15-…` and `1.5-…` is the guard.
 
 - The gate command is green.
 - Proof a gate cannot give: before the first edit, `bun run src/cli.ts doctor` is run read-only on
-  `~/Projects/ezhomesteading`, `~/Projects/felto` and `~/Projects/usdeed` and the output saved in
+  `~/Developer/dan-short/ezhomesteading`, `~/Developer/zach-short/felto` and `~/Projects/usdeed` and the output saved in
   the scratchpad. After the phase, the same runs show the same findings plus `row-cell-ceiling`
   ones and nothing else. A 1.x repo that changes in any other way means D12 is broken.
 
@@ -491,7 +491,7 @@ phase is the exception, and only for the sections listed.
 
 **Done when**
 
-- The gate command is green, and `bun run src/cli.ts doctor . ~/Projects/archive/personal-config`
+- The gate command is green, and `bun run src/cli.ts doctor . ~/Developer/zach-short/archive/personal-config`
   reports nothing new against the run saved before the migration, other than `row-cell-ceiling`.
 - Proof a gate cannot give: a fresh session in this repo, started after the migration, has its
   context measured after its first reply (Part 5's script). The figure, and the same measure from a

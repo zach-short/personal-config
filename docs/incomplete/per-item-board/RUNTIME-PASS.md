@@ -9,7 +9,7 @@ from a session, with the command named; nothing here was walked by Zach yet.
 ## Phase 1. The item reader and doc kinds (HANDOFF 108, board row 87)
 
 1. **The archive's item folder does not read as uncited.**
-   - *Where.* This repo: `bun run src/cli.ts doctor . ~/Projects/archive/personal-config`.
+   - *Where.* This repo: `bun run src/cli.ts doctor . ~/Developer/zach-short/archive/personal-config`.
    - *Right answer.* No finding names `passoff`. The archive root reports one finding,
      `worktree-drafts-2026-10-04/` with no index line, which is older than this effort: the
      archive's git history (`git log -p -- personal-config/INDEX.md`, three commits) never held a
@@ -32,7 +32,7 @@ from a session, with the command named; nothing here was walked by Zach yet.
 ## Phase 3. Removal and the two new folds (HANDOFF 112, board row 89)
 
 4. **A fold moves closed item files to the archive.**
-   - *Where.* `~/Projects/archive/personal-config/passoff/` and the archive's `INDEX.md`.
+   - *Where.* `~/Developer/zach-short/archive/personal-config/passoff/` and the archive's `INDEX.md`.
    - *Right answer.* Ten item files (86, 95 to 100, 102 to 104), each with a `## Close-out`
      section and one index line, committed in the archive as `28f8833` and `33914d6`. None of the
      ten is left in this repo's `passoff/`. **Seen by the agent 2026-10-16.**
@@ -46,7 +46,7 @@ from a session, with the command named; nothing here was walked by Zach yet.
 
 6. **The migration of this repo lost no text.**
    - *Where.* The backup the run took, `~/.config/personal-config/backups/2026-10-15T19-14-43-001/`,
-     against `~/Projects/archive/personal-config/HANDOFF-log.md`, `PASSOFF-closed.md`, both
+     against `~/Developer/zach-short/archive/personal-config/HANDOFF-log.md`, `PASSOFF-closed.md`, both
      `passoff/` folders and the live `HANDOFF.md`.
    - *Right answer.* All 117 step lines of the old ledger are in the archive log. Every line of
      the old board's 17 numbered sections is in an item file or in `PASSOFF-closed.md`. The live
@@ -75,7 +75,7 @@ from a session, with the command named; nothing here was walked by Zach yet.
    - *Right answer.* The stamp ends `standard v2.0.0 · adapted`. **Seen by the agent 2026-10-16.**
 
 10. **`upgrade` tells a 1.x repo to re-adapt.**
-    - *Where.* Any repo still on 1.x, for example `~/Projects/felto`: `personal-config upgrade`.
+    - *Where.* Any repo still on 1.x, for example `~/Developer/zach-short/felto`: `personal-config upgrade`.
     - *Right answer.* The 2.0.0 changelog entry, saying re-adapting is required and why. Not
       walked.
 
@@ -93,7 +93,7 @@ from a session, with the command named; nothing here was walked by Zach yet.
       `~/.config/personal-config/config.json`, `docs/AGENT-PRACTICES.md` and three installed
       skills (`delegate`, `audit`, `autopilot`). The adapted standard records it as typed at
       GATE 0. On Zach's yes the same day, `archiveHome` was set back by hand to
-      `~/Projects/archive/personal-config`, and `fold --dry-run` runs again. The model names,
+      `~/Developer/zach-short/archive/personal-config`, and `fold --dry-run` runs again. The model names,
       with the Default tier corrected to `Opus 5.5` too, are board item 106.
 
 12. **A session starts with less to read.**

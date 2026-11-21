@@ -26,7 +26,7 @@ phase reads first.
 | The worktree step is one function | `worktreeStep(n, maker, which)`, `worktreeCommands()`, `worktreeLimits(maker)` | `src/render/skills.ts:884-915` |
 | `/passoff` renders on every track; `/autopilot` on code + full + git with a board | `offeredSkills()`; `rendersAutopilot(ctx)` already exists for `model-routing.md` | `src/render/skills.ts:150-168`, `:179-182` |
 | The long forms are embedded in `catalog.json` | `bun run catalog` rebuilds it; Phase 0 rebuilt it | `package.json:42`; `git show --stat eecac7a` |
-| The next free row is 112 | archive holds 108, 109, 111; the board's highest row is 110. Superseded the same day: see BD-7 | `ls ~/Projects/archive/personal-config/passoff`; `PASSOFF.md` (main checkout) |
+| The next free row is 112 | archive holds 108, 109, 111; the board's highest row is 110. Superseded the same day: see BD-7 | `ls ~/Developer/zach-short/archive/personal-config/passoff`; `PASSOFF.md` (main checkout) |
 | The four gates were green at `a589d4c` on 2026-10-16; `bun test` ran 1772 tests in 96 files in a clean copy | `CLAUDE.md` Commands; the standard's Part 6 | run 2026-10-16 |
 
 ## 1. Decisions taken since ratification
@@ -233,7 +233,7 @@ Scope.
 1. `docs/incomplete/delegate-autopilot/DESIGN.md`: the three dated notes of design D11, placed
    under D19, under D24, and under section 6's first bullet, each as a new paragraph after the
    decision's last line. Edit no existing line.
-2. `~/Projects/archive/personal-config/worktree-sweep/SCOPE.md`: the status-line sentence of design D11, appended to
+2. `~/Developer/zach-short/archive/personal-config/worktree-sweep/SCOPE.md`: the status-line sentence of design D11, appended to
    the existing status paragraph.
 3. `docs/choices/commit-policy.md` and `docs/choices/skills.md`: the four paragraphs of design D12,
    placed where D12 says. Replace the one sentence D12 names (`skills.md:154`); add the rest.
