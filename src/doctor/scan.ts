@@ -5,6 +5,12 @@ import { DEFAULT_DOC_NAMES, type DocNames, docStem, readDocNames } from '../lib/
 
 export type DocKind =
   | 'ledger'
+  /**
+   * Row 134 — a file with the ledger's name in a folder below the root `doctor` was given. The
+   * prose rules read it; the three ledger rules do not, because an archive keeps old briefs
+   * under that name and their numbered lists are not a step log.
+   */
+  | 'ledger-namesake'
   | 'board'
   | 'standard'
   | 'conventions'
@@ -93,7 +99,17 @@ export function kindOf(
   path: string,
   names: DocNames = DEFAULT_DOC_NAMES,
   itemsDir?: string,
+  root?: string,
 ): DocKind {
+  const kind = kindByName(path, names, itemsDir);
+  // By place, not by shape (row 134): only the ledger at the root is a ledger, so the step parser
+  // that `handoff step` and `fold` share is left alone. Without a root the name decides, as before.
+  if (kind === 'ledger' && root !== undefined && dirname(path) !== root)
+    return 'ledger-namesake';
+  return kind;
+}
+
+function kindByName(path: string, names: DocNames, itemsDir: string | undefined): DocKind {
   if (itemsDir !== undefined && dirname(path) === itemsDir) return 'item';
   const name = basename(path);
   if (name === names.ledger) return 'ledger';
@@ -129,10 +145,12 @@ export async function collectDocs(root: string, depth = 4): Promise<Doc[]> {
   const ledgerStem = docStem(names.ledger);
   // Joined the way `walk` joins, so `dirname(path)` compares equal however the root was typed.
   const itemsDir = join(root, names.items);
+  // Joined the same way, so a root typed as `.` or with a trailing slash still matches `dirname`.
+  const top = join(root, '.');
   return Promise.all(
     paths.map(async (path) => {
       const text = await readText(path);
-      const kind = kindOf(path, names, itemsDir);
+      const kind = kindOf(path, names, itemsDir, top);
       return {
         path,
         kind,
