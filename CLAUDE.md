@@ -25,9 +25,9 @@ their repos. **Other people clone and run it**, most of whom have never seen a l
   then `resolvePlan()`, then `commitPlan()`. A direct write skips preview, backup and undo.
 - **Every placeholder in a generated file is filled**, except `{{WORKTREE_SETUP}}` and
   `{{BUILD_CMD}}`, which Part 0 owns. `fill()` leaves unknown tokens so `doctor` catches them.
-- **Never run `git commit` or `git push`.** Print two blocks instead: `git add <exact files>`
-  (never `-A`, never `.`), then `git commit <the same files> -m "<short, lowercase>"`, because
-  naming paths implies `--only` and a bare commit takes the whole index. No attribution trailer.
+- **Commit and push only the files you touched.** `git add <exact files>` (never `-A`, never
+  `.`), then `git commit <the same files> -m "<short, lowercase>"`, because naming paths implies
+  `--only` and a bare commit takes the whole index. Then push. No attribution trailer.
 
 ## Stack and shape
 
