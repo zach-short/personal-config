@@ -46,8 +46,11 @@ async function configuredRepo(projects: string): Promise<string> {
   const names = await readdir(projects);
   // DIAG row 135: remove before the final commit.
   const withConfig: string[] = [];
-  for (const n of names) if (await Bun.file(join(projects, n, ".personal-config.json")).exists()) withConfig.push(n);
-  console.error(`DIAG135 readdir=${JSON.stringify(names)} withConfig=${JSON.stringify(withConfig)}`);
+  for (const n of names)
+    if (await Bun.file(join(projects, n, '.personal-config.json')).exists()) withConfig.push(n);
+  console.error(
+    `DIAG135 readdir=${JSON.stringify(names)} withConfig=${JSON.stringify(withConfig)}`,
+  );
   for (const name of names) {
     const dir = join(projects, name);
     if (await Bun.file(join(dir, '.personal-config.json')).exists()) return dir;
