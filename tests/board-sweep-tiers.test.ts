@@ -1,9 +1,3 @@
-/**
- * `tools/board-sweep.js` routes each board item to an agent model by its tier name. Item 106
- * renamed the Mechanical tier from "Sonnet 5" to "Sonnet 5.5", and the old exact match sent every
- * renamed row to opus with no warning. This runs the real script body with stubbed agents, the way
- * `tools/harness2.mjs` does, and reads the model each agent was spawned with.
- */
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

@@ -1,15 +1,3 @@
-/**
- * The fourth commit policy, `agent-pushes` (the owner's answers of 2026-10-16). Under the other
- * three no answer let the agent commit and push freely: `print-blocks` and `no-rule` block every
- * commit, and `agent-commits` allows one commit shape and blocks every push. The owner removed
- * the guard and the rule by hand, and the next `setup` would have written both back.
- *
- * `agent-pushes` writes one line in place of the ban, keeps the attribution rule, and installs
- * no commit guard at all (the owner chose that over keeping the guard for the discard commands).
- * A re-run prunes a guard an earlier run installed.
- *
- * A file of its own rather than lines appended to a suite another lane owns (X1).
- */
 import { describe, expect, test } from 'bun:test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -39,7 +27,6 @@ const CODE_FULL_GIT: Answers = {
 
 const MAY_PUSH =
   'Claude may run any git command, including `git add`, `git commit`, `git merge` and `git push`.';
-/** The line before the owner's statement of 2026-10-16 that git is Claude's to run in full. */
 const THREE_VERBS = 'Claude may run `git add`, `git commit` and `git push`.';
 const BAN = 'Never run `git commit`';
 
@@ -159,10 +146,6 @@ describe('agent-pushes installs no commit guard', () => {
   });
 });
 
-/**
- * Autonomous-autopilot Phase 1 (design 4.5, G44): `agent-pushes` lands a row, so its skills differ
- * from `agent-commits` by the land step, and G40's two sentences render only under the latter.
- */
 describe('the skills land a row under agent-pushes, and only there', () => {
   const G40 = ['Never push and never merge.', 'No branch is pushed or merged.'];
   const LANDS: Record<string, string> = { delegate: '## 6. Land it', autopilot: '**Landed**' };
@@ -193,11 +176,6 @@ describe('the skills land a row under agent-pushes, and only there', () => {
   });
 });
 
-/**
- * The real bin in a child process, with `HOME` in a temp directory this file made: a run under
- * `print-blocks` installs the guard, and a run under `agent-pushes` takes it out again. The owner's
- * migration is exactly this re-run, in each project (a hand edit of the saved answer is drift).
- */
 describe('a re-run under agent-pushes removes an installed guard', () => {
   const CLI = join(repoRoot(), 'src', 'cli.ts');
 

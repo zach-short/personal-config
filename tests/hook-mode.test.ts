@@ -51,11 +51,6 @@ describe('a planned shell script carries the bit it needs to run', () => {
     }
   });
 
-  /**
-   * The upgrade path: a script an older version installed, so it is stamped and 0644, being
-   * replaced by one whose body has changed. Seeding it with unstamped bytes would test nothing —
-   * the stamp guard refuses those, correctly, and the write never happens.
-   */
   test('violates the old behaviour: an overwrite of a 0644 script sets the bit too', async () => {
     const dir = await tempDir();
     try {
@@ -102,10 +97,6 @@ describe('a planned shell script carries the bit it needs to run', () => {
     }
   });
 
-  /**
-   * A mode-only repair is a write, so the preview has to say so. It used to read `unchanged`
-   * and then change the file, which is the one thing a preview may not do.
-   */
   test('violates the old behaviour: the preview names a mode-only repair', async () => {
     const dir = await tempDir();
     try {
@@ -141,7 +132,6 @@ describe('a planned shell script carries the bit it needs to run', () => {
     }
   });
 
-  /** The other ~44 callers of `writeText` must be untouched by this: no bit, no repair, no churn. */
   test('passes: a rendered document is left alone — the bit is for scripts only', async () => {
     const dir = await tempDir();
     try {
@@ -154,18 +144,12 @@ describe('a planned shell script carries the bit it needs to run', () => {
       await commitPlan(changes);
       expect((await modeOf(doc.path)) & 0o111).toBe(0);
 
-      // And a second pass over it is still current, rather than a perpetual mode repair.
       expect(willWrite((await resolvePlan([doc]))[0] as (typeof changes)[number])).toBe(false);
     } finally {
       await cleanup(dir);
     }
   });
 
-  /**
-   * A file the stamp guard refused is a file this tool has refused to touch, and its bits are
-   * part of that. Repairing the mode of somebody else's script would be exactly the write the
-   * guard declined.
-   */
   test('passes: a stamp-guarded script keeps its own permissions', async () => {
     const dir = await tempDir();
     try {
@@ -185,12 +169,6 @@ describe('a planned shell script carries the bit it needs to run', () => {
   });
 });
 
-/**
- * The second half of "has never fired", and a separate bug from the missing bit: the stamp was
- * prepended *above* `#!/usr/bin/env bash`, and a `#!` is only a shebang on line 1. A stamped
- * script was therefore unrunnable even at 0755 — `ENOEXEC`, not `EACCES` — which is why fixing
- * the mode alone left the hooks exactly as dead as it found them.
- */
 describe('a stamp never displaces a shebang', () => {
   test('violates the old behaviour: the shebang stays on line 1, the stamp goes to line 2', () => {
     const ctx = testContext(DEFAULT_ANSWERS);

@@ -32,9 +32,6 @@ import {
 const CLI = join(repoRoot(), 'src', 'cli.ts');
 const TRACK_SKILLS = ['close-out', 'handoff'];
 const GONE = '(no longer installed)';
-// A case that runs the real bin spawns `bun` and `git` several times. Under a full parallel suite
-// one took 5.5 s, past Bun's 5 s default, and the timeout's kill took the next case's `git init`
-// with it (exit 143).
 const CLI_TIMEOUT = 30_000;
 const STAMP = {
   version: '0.0.0',
@@ -71,7 +68,6 @@ async function gitInit(path: string): Promise<void> {
   expect(await proc.exited).toBe(0);
 }
 
-/** A projects folder holding one git repo, `repo`, with no remote: so untracked mode. */
 async function projectsWithRepo(home: string): Promise<{ projects: string; repo: string }> {
   const projects = join(home, 'projects');
   const repo = join(projects, 'repo');
@@ -105,7 +101,6 @@ function targetSkill(root: string, name: string): string {
   return join(root, '.claude', 'skills', name, 'SKILL.md');
 }
 
-/** A global copy as an older run wrote it: stamped, so `leftovers` may remove it. */
 async function seedGlobal(home: string, name: string, body = `# ${name}\n`): Promise<void> {
   await mkdir(join(home, '.claude', 'skills', name), { recursive: true });
   await writeFile(globalSkill(home, name), `${stampLine(STAMP)}\n${body}`);
@@ -115,7 +110,6 @@ const CODE: Answers = { workKind: 'code' };
 const NON_CODE: Answers = { workKind: 'non-code' };
 
 describe('each target reads a body rendered from its own context (D1, F7)', () => {
-  /** Plans two git targets in one run, with `$HOME` pointed at a temp home. */
   async function planTwo(home: string): Promise<PlannedFile[]> {
     const saved = process.env.HOME;
     process.env.HOME = home;
@@ -243,7 +237,6 @@ describe('a setup run with a target', () => {
   );
 });
 
-/** This checkout's copy of a target skill, or `null` when it has none. */
 async function checkoutCopy(name: string): Promise<string | null> {
   const path = targetSkill(repoRoot(), name);
   return (await exists(path)) ? readText(path) : null;
@@ -256,9 +249,6 @@ describe('what is outside a target (D4)', () => {
       const home = await freshHome();
       try {
         for (const name of TRACK_SKILLS) await seedGlobal(home, name);
-        // A context with no target must not fall back to a relative path (PLAN watch-for). The
-        // run's working directory is this checkout, which may hold its own copies from an `init`
-        // of this repo, so the check is that the run left them as they were, not that none exist.
         const before = await Promise.all(TRACK_SKILLS.map((n) => checkoutCopy(n)));
         await setup(home, join(home, 'empty'), CODE);
         for (const name of TRACK_SKILLS) {
@@ -315,7 +305,6 @@ describe('what is outside a target (D4)', () => {
     async () => {
       const home = await freshHome();
       try {
-        // `init` refuses until one `setup` has saved the person's answers.
         await setup(home, join(home, 'empty'), CODE);
         const folder = join(home, 'notes');
         await mkdir(folder);
@@ -380,10 +369,6 @@ describe('the ignore lines follow what the target can hold (D3, BD-2)', () => {
   });
 });
 
-/**
- * D2's guard: only `/close-out` and `/handoff` may change body between the tracks. A third skill
- * that starts to differ fails here, which is the signal to move it per target by a new item.
- */
 describe('the track-dependent set is two skills (D2)', () => {
   function unstamped(contents: string): string {
     return contents

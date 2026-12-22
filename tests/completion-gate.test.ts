@@ -21,7 +21,6 @@ const PROSE = `the ${'rest'} of the ${'file'} is unchanged, as documents often a
 
 type Fired = { code: number; stdout: string; stderr: string };
 
-/** A Stop payload, as the harness sends it. Only `stop_hook_active` is read. */
 function payload(active: boolean): string {
   return JSON.stringify({
     session_id: 'test',
@@ -50,7 +49,6 @@ async function run(dir: string, args: string[]): Promise<void> {
   await proc.exited;
 }
 
-/** A git repo with one committed file, so `git status --porcelain` has a baseline to report against. */
 async function gitRepo(): Promise<string> {
   const dir = await tempDir('pc-gate-');
   await run(dir, ['git', 'init', '-q', '.']);
@@ -132,12 +130,6 @@ describe('the completion gate blocks a turn that left work unfinished', () => {
     }
   });
 
-  /**
-   * The deliberate choice, asserted rather than left to a comment: a repo with no gate command
-   * configured is not a repo whose work is unproven. Every folder target and every repo set up
-   * before the key existed is in that state, and a hook that refused them would be uninstalled
-   * before it ever caught anything.
-   */
   test('passes: no gate command configured runs no gate and blocks nothing', async () => {
     const dir = await gitRepo();
     try {
@@ -182,7 +174,6 @@ function settings(files: { path: string; contents: string }[]): Record<string, u
 describe('every track that installs hooks installs the gate', () => {
   test('passes: the full track keeps both existing hooks and adds Stop', async () => {
     const files = await renderHooks(testContext({ ...DEFAULT_ANSWERS, hooks: 'both' }));
-    // `commit-policy` rides with the guard: the guard reads it from beside itself (board row 78).
     expect(paths(files)).toEqual([
       'commit-guard.sh',
       'commit-policy',
@@ -194,11 +185,6 @@ describe('every track that installs hooks installs the gate', () => {
     expect(Object.keys(hooks).sort()).toEqual(['PreToolUse', 'SessionStart', 'Stop']);
   });
 
-  /**
-   * D16's supersession of D6, in one assertion. D6 cut every hook from the light track on a
-   * context-budget argument; a shell script spends no context, so the gate survives the cut and
-   * the git-specific commit guard does not.
-   */
   test('violates the old cut: the light track writes the gate and nothing else', async () => {
     const files = await renderHooks(
       testContext({ ...DEFAULT_ANSWERS, hooks: 'both', configWeight: 'light' }),
@@ -252,7 +238,6 @@ describe('the gate runs out before the harness does, and fits a real suite', () 
     const bin = await tempDir('pc-slow-sleep-');
     try {
       await withGate(dir, '/bin/sleep 30');
-      // Every `sleep` the hook calls takes a whole second, the way load stretched 0.2 of one.
       await Bun.write(join(bin, 'sleep'), '#!/bin/sh\n/bin/sleep 1\n');
       await chmod(join(bin, 'sleep'), 0o755);
       const started = Date.now();
@@ -273,7 +258,6 @@ describe('the gate runs out before the harness does, and fits a real suite', () 
       ]);
       expect(await proc.exited).toBe(BLOCKED);
       expect(stderr).toContain('did not finish in 2 seconds');
-      // Counted in ticks, a 2-second limit is 10 sleeps, and 10 seconds here.
       expect(Date.now() - started).toBeLessThan(7000);
     } finally {
       await cleanup(dir);
@@ -290,11 +274,6 @@ describe('the output-style answer reaches settings.json by the one merge', () =>
     expect(settings(files).outputStyle).toBe('Proactive');
   });
 
-  /**
-   * "Check first" writes no key at all rather than a second style name: an absent `outputStyle`
-   * is the documented default, so inventing a value for the recommended answer would change
-   * behaviour for everyone who re-runs the wizard and answers the way they already had.
-   */
   test('passes: answering "check first" writes no output style key', async () => {
     const files = await renderHooks(
       testContext({ ...DEFAULT_ANSWERS, hooks: 'both', outputStyle: 'check-first' }),

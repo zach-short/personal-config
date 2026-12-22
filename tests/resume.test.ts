@@ -1,9 +1,3 @@
-/**
- * The wizard's answers lived in memory only until 2026-09-15, so `Ctrl+C` on question twenty
- * of thirty threw away the first nineteen. These tests are the guard on the checkpoint that
- * fixed it — and in particular on the rule that stops it doing harm: a replay that no longer
- * matches the run must stop, never guess.
- */
 import { describe, expect, test } from 'bun:test';
 import { parseCli } from '../src/lib/args.ts';
 import { BACK, cancelMessage, checkpointing, type Prompter } from '../src/lib/ask.ts';
@@ -25,7 +19,6 @@ import { askPhase } from '../src/phases/run.ts';
 import { questionsFor } from '../src/questions/index.ts';
 import { cleanup, pickAll, tempDir } from './helpers.ts';
 
-/** `X2`: `home()` reads `$HOME` on every call, so a test can own one and take it away again. */
 async function inTempHome<T>(body: () => Promise<T>): Promise<T> {
   const previous = process.env.HOME ?? '';
   const dir = await tempDir('pc-home-');
@@ -42,7 +35,6 @@ function question(id: string, kind: Question['kind'] = 'select'): Question {
   return { id, phase: 'you', kind, ask: `ask ${id}`, readMore: id, configKey: id };
 }
 
-/** An inner prompter that answers everything and remembers what it was actually asked. */
 function recording(prefix = 'live'): Prompter & { asked: string[] } {
   const asked: string[] = [];
   return {
@@ -58,7 +50,6 @@ function recording(prefix = 'live'): Prompter & { asked: string[] } {
   };
 }
 
-/** Stands in for the `Ctrl+C` a test has no terminal to press. */
 function interruptedAfter(count: number, prefix: string): Prompter & { asked: string[] } {
   const inner = recording(prefix);
   return {
@@ -269,8 +260,6 @@ describe('what a cancelled prompt says', () => {
 describe('which endings retire the checkpoint', () => {
   test('a run that reached its end leaves nothing to pick up', () => {
     expect(retiresCheckpoint('written')).toBe(true);
-    // "Already current" wrote nothing, but it is still an ending: keeping its checkpoint
-    // offered to resume a run the person had actually finished.
     expect(retiresCheckpoint('already-current')).toBe(true);
   });
 
@@ -281,7 +270,6 @@ describe('which endings retire the checkpoint', () => {
 });
 
 describe('going back, and what the checkpoint does about it', () => {
-  /** One entry per ask; `BACK` in the script is the person picking `← back`. */
   function scripted(script: AnswerValue[]): Prompter & { asked: string[] } {
     const asked: string[] = [];
     return {
@@ -303,8 +291,6 @@ describe('going back, and what the checkpoint does about it', () => {
 
       await askAll(prompter, ['one', 'two', 'three', 'two', 'three']);
 
-      // Three entries, not five, and `two` holds the second answer. A tape that appended both
-      // would replay `two-a` — the answer the person went back specifically to change.
       expect((await onDisk()).entries).toEqual([
         { id: 'one', value: 'one-a' },
         { id: 'two', value: 'two-b' },
@@ -356,8 +342,6 @@ describe('going back, and what the checkpoint does about it', () => {
 
       const given = await askAll(prompter, ['one', 'two', 'three', 'two']);
 
-      // `one` and `two` came back off the tape unasked; `three` was the first live question and
-      // the person stepped off it. `two` must now be *asked*, not handed back from the tape.
       expect(given).toEqual(['kept-one', 'kept-two', BACK, 'live-two']);
       expect(inner.asked).toEqual(['three', 'two']);
       expect((await onDisk()).entries).toEqual([
@@ -372,8 +356,6 @@ describe('going back, and what the checkpoint does about it', () => {
       const prompter = checkpointing(scripted(['one-a', BACK]));
       await askAll(prompter, ['one', 'two']);
 
-      // The file is still there, holding nothing — and an empty checkpoint is no offer, so the
-      // next run starts clean instead of proposing to resume a run with no answers in it.
       expect((await onDisk()).entries).toEqual([]);
       expect((await readCheckpoint()).kind).toBe('none');
     });
@@ -391,13 +373,6 @@ describe('going back, and what the checkpoint does about it', () => {
 });
 
 describe('the real question chain', () => {
-  /**
-   * The phase's first three answers gate seven of the questions behind them (PASSOFF item 56),
-   * and `recording` answers everything `<prefix>-<id>` — so an unwrapped run would answer
-   * `work-kind` with `first-work-kind` and walk a phase four questions shorter than the one
-   * these tests are about. The track questions take the offered default instead, which is
-   * `code`, `full`, `yes`: the one combination that asks the whole phase.
-   */
   const TRACK_IDS = new Set(['work-kind', 'config-weight', 'uses-git']);
 
   function onTrack(inner: Prompter & { asked: string[] }): Prompter & { asked: string[] } {
@@ -414,7 +389,6 @@ describe('the real question chain', () => {
     };
   }
 
-  /** The `you` phase exactly as `setup` asks it, defaults and all — no TTY. */
   async function youPhase(prompter: Prompter): Promise<Answers> {
     const config = await loadConfig(parseCli(['setup']), null);
     const answers: Answers = { ...config.answers };
@@ -427,9 +401,6 @@ describe('the real question chain', () => {
       const ids = questionsFor('you').map((q) => q.id);
       expect(ids.length).toBeGreaterThan(3);
 
-      // Four, not three: the first three are the track questions, whose answers are the
-      // offered defaults on both runs and so cannot show which run produced them. The fourth
-      // is the first one carrying a prefix, and it is what the assertion below reads.
       const first = interruptedAfter(4, 'first');
       await expect(youPhase(checkpointing(onTrack(first)))).rejects.toThrow('interrupted');
       expect(first.asked).toEqual(ids.slice(0, 4));
@@ -439,24 +410,14 @@ describe('the real question chain', () => {
       if (offer.kind !== 'ready') return;
       expect(offer.checkpoint.entries).toHaveLength(4);
 
-      // No `onTrack` here: the three track answers come back off the tape without the inner
-      // prompter ever being asked, which is the property the replay exists for.
       const second = recording('second');
       const answers = await youPhase(checkpointing(second, offer.checkpoint.entries));
 
-      // Named by position rather than by question id: the ids at the head and tail of `you`
-      // move whenever a question is added, and what this pins is that the first four answers
-      // came from the interrupted run and everything after it from the second.
       const questions = questionsFor('you');
       const fourth = questions[3];
       const tail = questions.at(-1);
       if (!fourth || !tail) throw new Error('the you phase is too short to interrupt');
 
-      // `model-light` (`haiku-tier` D1) is gated on `modelLightEnabled`, which this mock answers
-      // with a `second-…` placeholder rather than the literal `'yes'` its `when` requires — the
-      // one id in this phase whose gate depends on another question's answer rather than on the
-      // three track axes alone, so it is legitimately skipped here the same as it would be by a
-      // real run that never opted in.
       const expectedTail = ids.slice(4).filter((id) => {
         const question = questions.find((q) => q.id === id);
         return matchesWhen(question?.when, answers);

@@ -1,7 +1,3 @@
-/**
- * `say()` writes to a sink the frame can swap (bare-command-home BD-4). Every command but the bare
- * one keeps the default, so the default must print exactly what `console.log` printed before.
- */
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { note, say, setSink } from '../src/lib/ui.ts';
 

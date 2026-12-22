@@ -17,14 +17,11 @@ export const KEY = {
   space: ' ',
 } as const;
 
-/** The keys for one screen, given its text; `null` sends nothing. */
 export type Respond = (screen: string) => string | null;
 
 export type Driven = {
   io: FrameIo;
-  /** Each prompt's first screen, color stripped, in the order drawn. */
   screens: string[];
-  /** Everything written, color stripped: the screens that wait for no key are in here too. */
   written: () => string;
 };
 
@@ -55,12 +52,10 @@ export function drive(respond: Respond, size = { columns: 100, rows: 40 }): Driv
   };
 }
 
-/** Answers every screen with the same keys. */
 export function always(keys: string): Respond {
   return () => keys;
 }
 
-/** Answers each screen with the next keys in turn, then enter. */
 export function inTurn(...keys: string[]): Respond {
   const queue = [...keys];
   return () => queue.shift() ?? KEY.enter;

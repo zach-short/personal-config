@@ -25,7 +25,6 @@ export function askable(questions: Question[], answers: Answers): Question[] {
   return questions.filter((q) => matchesWhen(q.when, answers));
 }
 
-/** Every question's long form must exist; `doctor` and a test both check this list. */
 export function readMoreIds(): string[] {
   return [...new Set(ALL_QUESTIONS.map((q) => q.readMore))];
 }

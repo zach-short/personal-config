@@ -5,7 +5,6 @@ import { repoRoot } from '../src/lib/paths.ts';
 
 const CLI = join(repoRoot(), 'src', 'cli.ts');
 
-/** A real child with piped ends: `isTTY` is undefined there, which no property override gives. */
 async function run(args: string[]) {
   const proc = Bun.spawn(['bun', 'run', CLI, ...args], {
     cwd: repoRoot(),

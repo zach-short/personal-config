@@ -1,14 +1,3 @@
-/**
- * `setup` removes the global files a run no longer renders (setup-global-leftovers D1, PLAN.md
- * Phase 1). A run on one track used to leave the other track's skills and rules on disk, so
- * `model-routing.md` could deny the `/delegate` exception while `/delegate` stayed installed.
- *
- * Every run but the two-target case is the real bin in a child process with `HOME` pointed at a
- * temp directory this file made (`X2`). The two-target case calls `planEverything`, which reads
- * the disk and writes nothing, with `$HOME` pointed at its own temp directory for the duration.
- * A case that reached the real home would delete the developer's skills, so each home is checked
- * to be under the temp directory before anything runs in it.
- */
 import { describe, expect, test } from 'bun:test';
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -29,8 +18,6 @@ import {
 
 const CLI = join(repoRoot(), 'src', 'cli.ts');
 const CODE_ONLY = ['audit', 'autopilot', 'clean-up', 'delegate'];
-// `/close-out` and `/handoff` render into each target (shared-skills-track D1), and these runs
-// have none, so the home folder holds the other six.
 const EVERY_SKILL = [...CODE_ONLY, 'passoff', 'scope'];
 const GONE = '(no longer installed)';
 
@@ -48,7 +35,6 @@ async function cli(args: string[], home: string): Promise<Run> {
   return { code: await proc.exited, stdout };
 }
 
-/** A fresh home under the temp directory, refused if it is anywhere else. */
 async function freshHome(): Promise<string> {
   const home = await tempDir('pc-leftovers-');
   expect(home.startsWith(tmpdir())).toBe(true);
@@ -56,7 +42,6 @@ async function freshHome(): Promise<string> {
   return home;
 }
 
-/** The starter profile on one track, with every skill, both hooks and `/write-doc` asked for. */
 async function profile(home: string, name: string, answers: Answers): Promise<string> {
   const starter = JSON.parse(await readText(join(repoRoot(), 'profiles', 'starter.json')));
   starter.answers = {
@@ -74,7 +59,6 @@ async function profile(home: string, name: string, answers: Answers): Promise<st
   return path;
 }
 
-/** One `setup --from` run into an empty projects directory of its own: global files only. */
 async function setup(home: string, answers: Answers, extra: string[] = []): Promise<Run> {
   const name = `run-${Math.random().toString(36).slice(2)}`;
   const projects = join(home, name);
@@ -139,8 +123,6 @@ describe('a later run removes what it no longer renders (D1)', () => {
     }
   });
 
-  // check.sh used to stay here (BD-3). It now goes with its entry (setup-hook-leftovers BD-7),
-  // and `tests/hook-leftovers.test.ts` holds the cases for the script and the entry.
   test('non-code then code: write-doc/SKILL.md, style.md and check.sh go, with the folder', async () => {
     const home = await freshHome();
     try {
@@ -215,8 +197,6 @@ describe('what is never removed', () => {
       const folder = join(home, 'notes');
       await mkdir(folder);
       await writeFile(join(folder, 'draft.md'), '# Draft\n');
-      // The folder's own answers make init render the non-code track, whose global plan would
-      // remove the code-only skills. `insideOnly` must drop every one of those removals.
       await writeFile(
         join(folder, '.personal-config.json'),
         JSON.stringify({ answers: { workKind: 'non-code' } }),
@@ -244,7 +224,6 @@ describe('two targets (F10)', () => {
     adapted: false,
   };
 
-  /** Plans with `$HOME` pointed at a seeded temp home, then puts the shared sandbox back. */
   async function planIn(
     home: string,
     workProfiles: ('ledger' | 'folders')[],

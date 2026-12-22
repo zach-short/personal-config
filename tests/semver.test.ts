@@ -1,9 +1,3 @@
-/**
- * The one version ordering in `src/` (upgrade-command `DESIGN.md` D4), pinned at the boundaries
- * a string compare or a naive split gets wrong. The drift rule and `upgrade` both stand on it, so
- * the rule's two sides of the `1.10.0`/`1.9.0` boundary are pinned here too — that is the proof
- * it was rewired rather than left holding a copy.
- */
 import { describe, expect, test } from 'bun:test';
 import { stampDrift } from '../src/doctor/rules/stamp-drift.ts';
 import type { Doc } from '../src/doctor/scan.ts';

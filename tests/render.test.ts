@@ -66,7 +66,6 @@ describe('renderers', () => {
       expect(standard).toBeDefined();
 
       const beforeAppendix = standard?.contents.split('# Appendix A')[0] ?? '';
-      // WORKTREE_SETUP and BUILD_CMD are Part 0's to fill: only the repo knows them.
       const left = leftoverTokens(beforeAppendix).filter(
         (t) => t !== 'WORKTREE_SETUP' && t !== 'BUILD_CMD',
       );
@@ -147,7 +146,6 @@ describe('renderers', () => {
       await commitPlan(await resolvePlan(await planInto(dir)));
 
       expect(await Bun.file(mine).text()).toBe('# my own notes\n');
-      // append-lines never reorders or drops what was already there.
       expect(await Bun.file(join(dir, '.gitignore')).text()).toStartWith('build/\n');
     } finally {
       await cleanup(dir);
@@ -201,8 +199,6 @@ describe('ignore entries are anchored', () => {
       for (const line of lines) {
         expect(line).toStartWith('/');
       }
-      // An unanchored `HANDOFF.md` would also hide examples/HANDOFF.md, and on a
-      // case-insensitive filesystem, handoff.md. Observed on this repo 2026-09-15.
       expect(lines).toContain('/HANDOFF.md');
       expect(lines).not.toContain('HANDOFF.md');
     } finally {

@@ -19,11 +19,6 @@ import {
 
 const SKILLS = ['close-out', 'scope', 'passoff', 'handoff', 'clean-up'] as const;
 
-/**
- * DIAL-6: the two that work without gates, commits or a board. `/scope` opens a project folder
- * and `/passoff` writes a board row, and a light setup writes neither (D6, D9) — a skill for a
- * file that is not there misleads the first time it fires.
- */
 const LIGHT_SKILLS = ['close-out', 'handoff'] as const;
 
 /**
@@ -43,11 +38,6 @@ const AUTOPILOT_SKILLS = ['autopilot', 'audit'] as const;
  */
 const TRACK_SKILLS: readonly string[] = ['close-out', 'handoff'];
 
-/**
- * Every skill any track can install, which is the set a later run may find on disk and no longer
- * render (setup-global-leftovers BD-2). Built from the lists above so a new skill joins it where
- * it is offered.
- */
 export function skillFiles(): GlobalFile[] {
   const names = new Set<string>([...SKILLS, ...LIGHT_SKILLS, 'delegate', ...AUTOPILOT_SKILLS]);
   return [...names].map((name) => ({ path: skillPath(name), label: skillLabel(name) }));
@@ -61,21 +51,11 @@ function skillLabel(name: string): string {
   return `skill — /${name}`;
 }
 
-/**
- * One directory per skill under `~/.claude/skills/<name>/SKILL.md`, matching the layout the
- * harness already loads. The frontmatter is what decides when a skill triggers, so it names
- * the phrasings a user actually types rather than describing the skill to itself.
- */
 export async function renderSkills(ctx: RenderContext): Promise<PlannedFile[]> {
   const names = wantedSkills(ctx).filter((name) => !TRACK_SKILLS.includes(name));
   return Promise.all(names.map((name) => renderSkill(ctx, name, skillPath(name))));
 }
 
-/**
- * `/close-out` and `/handoff`, into the target this context renders (D1). A context with no target
- * renders neither (D4): `join('', ...)` is a relative path, which would land them in whatever
- * folder `setup` was started from.
- */
 export async function renderTargetSkills(ctx: RenderContext): Promise<PlannedFile[]> {
   const root = ctx.repo?.scan.path;
   if (!root) return [];
@@ -92,19 +72,10 @@ function targetSkillPath(root: string, name: string): string {
   return join(root, '.claude', 'skills', name, 'SKILL.md');
 }
 
-/**
- * The ignore lines for the skills `renderTargetSkills` writes (D3), relative to the target root.
- * The folder, not `.claude/skills/` as a whole: a repo may ship skills of its own.
- */
 export function targetSkillIgnores(ctx: RenderContext): string[] {
   return targetSkills(ctx).map((name) => `.claude/skills/${name}/`);
 }
 
-/**
- * PLAN BD-3: a global copy `leftovers` will not remove, because it has no stamp or is marked
- * `adapted`, still wins over each target's copy (F14). Only a skill some target is getting is
- * checked; elsewhere the global copy hides nothing.
- */
 export async function shadowingCopies(planned: string[]): Promise<string[]> {
   const found = await Promise.all(
     TRACK_SKILLS.filter((name) => planned.some((path) => isTargetCopy(path, name))).map(
@@ -124,40 +95,18 @@ async function isKeptCopy(path: string): Promise<boolean> {
   return stamp === null || stamp.adapted;
 }
 
-/**
- * The question offers `all` and `none` and nothing else. An array from a hand-edited profile reads
- * as `none` through `answer()` and renders no skill. A per-skill path for it was here and never
- * reachable; it was removed rather than wired up because a selection that no question, catalog
- * option or long form describes is a hidden third answer (delegate-autopilot G54, 2026-10-05).
- */
 function wantedSkills(ctx: RenderContext): string[] {
   return answer(ctx, 'skills', 'none') === 'all' ? [...offeredSkills(ctx)] : [];
 }
 
-/**
- * delegate-autopilot BD-1: `model-routing.md` names `/delegate` as the one exception to "a Deep
- * subagent never builds", so the rules renderer asks this rather than repeating the offer's
- * conditions, and the sentence and the skill cannot disagree.
- */
 export function rendersDelegate(ctx: RenderContext): boolean {
   return wantedSkills(ctx).includes('delegate');
 }
 
-/** The sentence's `/autopilot` clause renders only where that skill does (BD-1, BD-20). */
 export function rendersAutopilot(ctx: RenderContext): boolean {
   return wantedSkills(ctx).includes('autopilot');
 }
 
-/**
- * `/clean-up` drives `fold` and `archive`, and both refuse without an archive home — which only
- * the code + full track is asked for (setup-tracks `DESIGN.md` D26). Anywhere else its first
- * command would fail, and a skill whose first step fails is worse than no skill.
- *
- * `/delegate` needs a worktree per subagent, so git, and the full standard's gates for its
- * auditor to re-run, which the short track has none of (delegate-autopilot D1). It renders on both
- * work-record shapes (D22). `/autopilot` reads the board at every step, and project folders write
- * none, so it renders only where a board is written (D22).
- */
 function offeredSkills(ctx: RenderContext): readonly string[] {
   if (trackOf(ctx).weight === 'light') return LIGHT_SKILLS;
   if (isShortTrack(ctx)) return SKILLS.filter((name) => name !== 'clean-up');
@@ -178,28 +127,12 @@ async function renderSkill(
   return planned(ctx, path, skillLabel(name), body, { stamp: false });
 }
 
-/**
- * What a rendered skill is allowed to assume about its reader (setup-tracks `DESIGN.md` §3.1).
- * D9 ratified `/handoff` and `/close-out` as "the two that survive without gates or commits" and
- * that half of it was wrong: both were written for a reader with a board, a code map, gate
- * commands and a commit to land the record in. Each field below is a thing one of them asserted
- * unconditionally.
- *
- * `folders` is the `work-profile` answer rather than a track axis, and it belongs here for the
- * same reason: on the short track it is forced to `ledger`, so the project-folder prose is
- * unreachable there, and on a full ledger target it was already false.
- */
 type SkillShape = {
   short: boolean;
   board: boolean;
   code: boolean;
   git: boolean;
   folders: boolean;
-  /**
-   * Standard 2.0.0's record: an item file's close-out and a log line, where a board is written
-   * beside a ledger (per-item-board D1 to D4). The light track writes no board and keeps its step
-   * log (D3 As built), and project folders keep no ledger, so neither has an item to close.
-   */
   items: boolean;
 };
 
@@ -216,7 +149,6 @@ function shapeOf(ctx: RenderContext): SkillShape {
   };
 }
 
-/** The file and folder names a skill cites, honouring an adopted name and an `itemsDir` (D7). */
 type RecordNames = { ledger: string; ledgerStem: string; items: string };
 
 function namesOf(ctx: RenderContext): RecordNames {
@@ -224,26 +156,14 @@ function namesOf(ctx: RenderContext): RecordNames {
   return {
     ledger,
     ledgerStem: docStem(ledger),
-    // `repo.ts` derives the folder the same way, so the router and every skill name one folder.
     items: ctx.repo?.scan.itemsDoc ?? itemsDirFor(boardFile(ctx)),
   };
 }
 
-/**
- * D12, applied to skill text. A skill is installed once per machine and read in every repo, and a
- * repo reads as 2.0.0 only once its items folder exists (Phase 2, G53). Until each repo migrates,
- * the same text has to tell a 1.x board's session where its record goes.
- */
 function legacyBoard(names: RecordNames): string {
   return `On a 1.x board, with no \`${names.items}/\` folder beside it`;
 }
 
-/**
- * Standard 2.2.0, §2.3: how a session finds the commit that moves a row from `DONE` to
- * `COMMITTED`. The record is no guide, because it can land before, after or apart from the code,
- * so the lookup reads the commits themselves. `indent` is the continuation indent of the bullet
- * the lines sit under.
- */
 function commitLookup(indent: string): string[] {
   return [
     `${indent}To find the commit for row <n>, list the commits whose message names the row,`,
@@ -255,10 +175,6 @@ function commitLookup(indent: string): string[] {
   ];
 }
 
-/**
- * Standard 2.2.0: a row written as `DONE` before the word `COMMITTED` existed may already be in a
- * commit, so `/autopilot` looks it up before it holds a row behind it, under every policy.
- */
 function doneLookup(): string[] {
   return [
     '- Before you hold a row behind a `DONE` row, check git: a row written as `DONE` before',
@@ -288,11 +204,6 @@ function variables(
   return {};
 }
 
-/**
- * `/audit`. Rendered only where `/autopilot` is, which is always a board beside a ledger, so its
- * rows' prompts are item files named by D7, numbered by `passoff next` (D16), with the 1.x
- * sentence for a repo that has not migrated (D12 As built, G68).
- */
 function auditVars(ctx: RenderContext): Record<string, string> {
   return {
     BOARD_FILE: boardFile(ctx),
@@ -301,20 +212,11 @@ function auditVars(ctx: RenderContext): Record<string, string> {
   };
 }
 
-/**
- * Whether the agent may commit. True under `agent-pushes` too, because the builder commits on its
- * branch under both policies; what `agent-pushes` adds is read from `agentPushes()`.
- */
 function agentCommits(ctx: RenderContext): boolean {
   const policy = answer(ctx, 'commitPolicy', 'print-blocks');
   return policy === 'agent-commits' || policy === 'agent-pushes';
 }
 
-/**
- * Whether the run lands its own work: merges a signed-off branch into the base and pushes
- * (autonomous-autopilot D1, D6). Separate from `agentCommits()` so `agent-commits` keeps every
- * byte it renders, with no merge and no push, while `agent-pushes` gets the land step.
- */
 function agentPushes(ctx: RenderContext): boolean {
   return answer(ctx, 'commitPolicy', 'print-blocks') === 'agent-pushes';
 }
@@ -334,27 +236,13 @@ function landingOf(ctx: RenderContext, shape: SkillShape): Landing {
   if (!agentPushes(ctx)) return 'none';
   if (shape.folders) return 'direct';
   if (proseLandStep(ctx)) return 'step';
-  // Fix round 1, B2: only `/delegate` submits to wk's queue, so a target it does not render for
-  // (the light track, non-code work, no git) keeps main's text at d453fe8.
   return rendersDelegate(ctx) && answer(ctx, 'landStep') === 'wk' ? 'wk' : 'direct';
 }
 
-/**
- * Owner decision 13, 2026-10-16: the prose land step renders only for a profile that sets
- * `landStep: "prose"`. It is a profile key and not a question, so the shipped default creates no
- * user who depends on a step a landing engine replaces once it moves `main` in each repo.
- */
 function proseLandStep(ctx: RenderContext): boolean {
   return answer(ctx, 'landStep') === 'prose';
 }
 
-/**
- * `/delegate`. Rendered only for code + full + git (`offeredSkills`), so the two axes left are the
- * work-record shape (D22: a board, or project folders recorded through the phase header) and the
- * commit policy (D10). The tier names are the person's own, filled here so the template carries no
- * model family name (D12). Its `/autopilot` clauses render only on a board, where that skill does
- * (D22); on project folders they would name a skill that is not installed.
- */
 function delegateVars(
   ctx: RenderContext,
   shape: SkillShape,
@@ -365,13 +253,11 @@ function delegateVars(
   const vars = shape.folders
     ? delegateFolderVars()
     : delegateBoardVars(ctx, namesOf(ctx), commits, landing);
-  // A land step takes section 6, so the worktree step moves to 7 under it.
   const removal = lands || landing === 'wk' ? 7 : 6;
   return {
     ...vars,
     ...spawnVars(landing, commits, removal, shape.folders ? '<phase-slug>' : 'row-<N>'),
     TIER_TABLE: tierTable(ctx, ''),
-    // `null` drops the token's line, so section 5 and the worktree step stay one blank line apart.
     LAND_STEP: landStepOf(landing),
     WORKTREE_STEP:
       landing === 'wk'
@@ -387,7 +273,6 @@ function delegateVars(
             landing,
           ),
     COMMIT_RULE: builderRule(commits, landing),
-    // `/autopilot`, which the dial is for, renders on a board alone.
     AUDIT_DIAL: !shape.folders && landing !== 'none' ? auditDial(lands) : '',
   };
 }
@@ -473,8 +358,6 @@ function isolatedSpawnVars(
       "  Never run `git -C` on the builder's worktree: worktree isolation refuses it. Where the change",
       "  does not apply, report the command's output, and never copy files across by hand.",
     ].join('\n'),
-    // Item 95 audit, N1: the auditor's branch now holds the builder's commits, so the worktree
-    // step keeps it.
     AUDIT_KEPT: commits
       ? [
           '',
@@ -500,16 +383,8 @@ function auditSource(commits: boolean): string {
   ].join('\n');
 }
 
-/**
- * Row 132, step 3: the auditor's worktree is the lead's `git worktree add` of the builder's branch,
- * detached because git checks a branch out in one worktree at a time and the builder's workspace
- * holds it. It starts at the builder's commits, so the reproduction needs no merge, and nothing in
- * the skill merges by hand. A hook-blocked commit leaves the branch where `wk new` cut it, where
- * the patch applies as `APPLY_PATCH` has it.
- */
 function wkSpawnVars(): Record<string, string | null> {
   return {
-    // `wk new` names the branch `wk/<n>`, and the auditor's worktree is detached, so neither renames.
     BUILDER_RENAME: null,
     AUDIT_RENAME: null,
     RELAY_BRIEF: '. Count the passes: the\nsign-off names them.',
@@ -560,10 +435,8 @@ function wkSpawnVars(): Record<string, string | null> {
   };
 }
 
-/** G40: under `agent-pushes` the merge and the push are not banned, they wait for step 6 (4.1). */
 function builderRule(commits: boolean, landing: Landing): string {
   if (landing === 'wk') return wkBuilderRule();
-  // Without the land step the rule names who lands as a fact; the rest is `agent-commits`'.
   if (landing === 'direct')
     return [
       'Commit on your own worktree branch, naming the exact files in both the `git add` and',
@@ -593,11 +466,6 @@ function builderRule(commits: boolean, landing: Landing): string {
   ].join('\n');
 }
 
-/**
- * Design D4, step 3: an unaudited row lands on the builder's gates, which the land step runs again
- * only where the merge changed the tree (D1 As built, 2026-10-16). The diffstat numbers stay in
- * `/autopilot`'s defaults table, whose test pins each value written once.
- */
 function auditDial(lands: boolean): string {
   return [
     '',
@@ -607,22 +475,14 @@ function auditDial(lands: boolean): string {
     'owns", a fix round or a relay pass, a number claimed, a diffstat above `/autopilot`\'s audit',
     "trigger, or a decider's load-bearing mark. Read the triggers from the builder's report, which",
     'carries the diffstat, the files changed, the relay passes and the numbers claimed. A report',
-    // Without those two the triggers cannot be read, and an unread trigger must not land unaudited.
     'that lacks the diffstat or the file list is itself a trigger. With no trigger, step 4 signs it',
     "off on the builder's report, with the verdict",
-    // Without the land step, step 6's `--ff-only` is refused where the base moved, so the tree that
-    // lands is always the one the builder's gates ran on.
     lands
       ? '"not audited: <tier>, no trigger", and step 6 runs its gates again where the base moved.'
       : '"not audited: <tier>, no trigger".',
   ].join('\n');
 }
 
-/**
- * D1: the builder merges the base and gates in its own worktree, where its dependencies are and
- * where this session never runs git; the lead only fast-forwards and pushes from the primary
- * checkout, so the base never takes a tree no gate ran on. Words as design 4.1 gives them.
- */
 function landStep(): string {
   return [
     '## 6. Land it',
@@ -658,8 +518,6 @@ function landStep(): string {
     '',
     'A builder that returns a pass-off instead of this report is at its budget. Land the row from a',
     "worktree of your own: from the primary checkout, `git worktree add <a fresh path> <the builder's",
-    // Deep review of row 113, finding 3: step 1 commits the sign-off lines, so skipping it left
-    // them uncommitted wherever the item file is tracked.
     'branch>`, run steps 1 to 5 there with `git -C <that path>`, step 1 only where the pass-off does',
     'not say the lines were committed, and remove that worktree in step 7.',
     '',
@@ -674,7 +532,6 @@ function landStep(): string {
     '`base unmoved, gates not re-run` lands on the gates the builder already reported; the',
     'fast-forward is what checks that the base still has not moved, and it is refused where it has.',
     "A refused fast-forward holds the row with git's output as its reason; where the base moved",
-    // Deep review of row 113, finding 2: a second step 1 would append the sign-off lines twice.
     'while the builder was gating, send the message once more first, and the second send skips',
     'step 1, whose lines are committed already. A refused push lands the row, stops every later push',
     'in this session, and the rundown says how far ahead the base is. A red gate goes back to the',
@@ -688,11 +545,6 @@ function landStep(): string {
   ].join('\n');
 }
 
-/**
- * Row 132: the builder commits, so the auditor reproduces from its branch, and nothing else. wk's
- * worker writes the landing commit and moves the base, so a merge, a push or a submit from the
- * builder would land a tree the audit never saw.
- */
 function wkBuilderRule(): string {
   return [
     "Commit on the workspace's branch, `wk/<n>`, naming the exact files in both the `git add` and",
@@ -715,7 +567,6 @@ function wkBuilderRule(): string {
  */
 function wkLandStep(): string {
   return [
-    // Not "Land it": that heading is the prose land step's, and a test reads its absence as that.
     "## 6. Submit it to wk's queue",
     '',
     "After step 4 signs an item off, hand the builder's workspace to wk's queue. wk writes the landing",
@@ -775,12 +626,6 @@ function wkLandStep(): string {
   ].join('\n');
 }
 
-/**
- * Row 132, step 2: `wk gc --apply` judges every worktree but the main checkout, the auditor's
- * `git worktree add` among them, removes only one whose work the base holds, and never forces
- * (wk's README, "Remove finished workspaces"). Its quiet window keeps a workspace that changed in
- * the last hour, so the step expects one to stay.
- */
 function wkWorktreeStep(n: number, maker: 'run' | 'session'): string {
   return [
     `## ${n}. Let wk remove the workspaces this ${maker} made`,
@@ -802,12 +647,6 @@ function wkWorktreeStep(n: number, maker: 'run' | 'session'): string {
   ].join('\n');
 }
 
-/**
- * Item 95, finding 1: worktree isolation refuses `git -C` on another worktree, so the auditor
- * reproduces the build from a patch the builder writes outside the repo. `git add -N` puts the
- * new files into `git diff HEAD`, and `--binary` keeps a binary file appliable. Seen working six
- * times in six on the 2026-10-15 `/delegate` run, without `--binary`.
- */
 const MAKE_PATCH =
   'run `git add -N` on each file the change adds, then\n  `git diff --binary HEAD > <patch>`.';
 
@@ -820,11 +659,6 @@ const MAKE_PATCH =
 const APPLY_PATCH =
   'run `git apply <patch>`, then `git add -N` on each file the builder listed as added';
 
-/**
- * The tier table as `tierTable` in `rules.ts` renders it (`<unset>` for an empty name, the Light
- * row only where that tier is on), less its "Use for" column, which carries prose the template's
- * own style rule forbids and which the skill does not need: the item names its tier.
- */
 function tierTable(ctx: RenderContext, indent: string): string {
   const tiers = ctx.config.models;
   const rows = [
@@ -840,17 +674,9 @@ function tierTable(ctx: RenderContext, indent: string): string {
     .trimStart();
 }
 
-/**
- * `/autopilot`. Rendered only on code + full + git with a board (`offeredSkills`), so the axis left
- * is the commit policy: under `print-blocks` a row after one this run signed off but did not commit
- * is held for that commit, and under `agent-commits` it builds from that row's branch (D24). The
- * rundown's last section follows the same policy (D10).
- */
 function autopilotVars(ctx: RenderContext): Record<string, string | null> {
   const commits = agentCommits(ctx);
   const autonomy = agentPushes(ctx) ? autopilotAutonomy(ctx) : autopilotSupervised();
-  // `/autopilot` renders only on a board, so `agentPushes()` decides that it lands, and the
-  // profile's `landStep` whether through the land step.
   if (agentPushes(ctx))
     return {
       ...autopilotNames(ctx),
@@ -879,7 +705,6 @@ function autopilotVars(ctx: RenderContext): Record<string, string | null> {
       ...doneLookup(),
     ].join('\n'),
     FOLD_COMMIT: "and its commit blocks join the rundown's.",
-    // The title is in the token, so `agent-pushes` can render its own in place of this one.
     COMMIT_BLOCKS: commits
       ? [
           '**Commit blocks**: for each worktree, its branch, in the merge order above, and the two',
@@ -889,17 +714,10 @@ function autopilotVars(ctx: RenderContext): Record<string, string | null> {
           '**Commit blocks**: for each worktree, the two blocks the owner runs, `git -C <worktree>',
           '      add <files>` and `git -C <worktree> commit <files> -m "..."`, naming the same files.',
         ].join('\n'),
-    // `null` drops the token's line, so step 4 keeps its bytes under every other policy.
     END_COMMIT: null,
   };
 }
 
-/**
- * Board row 120 under `agent-commits`: section 2 builds a successor from its predecessor's branch,
- * and a split row's integration sub-row has two to four predecessors, none merged. Built from one
- * branch, it would wire parts that are not there. Under `print-blocks` section 2 holds it for the
- * owner's commits instead, so only this policy needs the join.
- */
 function splitJoin(): string {
   return [
     '',
@@ -918,12 +736,6 @@ function autopilotNames(ctx: RenderContext): Record<string, string> {
   };
 }
 
-/**
- * Design 4.2 under `agent-pushes`: a successor builds from the base once its predecessor has
- * landed, the record waits for the fast-forward, and the rundown reports what landed and pushed.
- * Without the land step `/delegate`'s step 4 writes the record and its step 6 lands, so the route
- * adds nothing.
- */
 function autopilotLanding(lands: boolean): Record<string, string> {
   return {
     AFTER_UNCOMMITTED: [
@@ -932,7 +744,6 @@ function autopilotLanding(lands: boolean): Record<string, string> {
       '  base, which now holds the predecessor. A predecessor whose landing is held holds it.',
       ...doneLookup(),
     ].join('\n'),
-    // The base holds every sub-row once each has landed, so the integration sub-row needs no join.
     SPLIT_JOIN: '',
     LAND_ROUTE: lands
       ? [
@@ -942,7 +753,6 @@ function autopilotLanding(lands: boolean): Record<string, string> {
           '   fast-forward lands.',
         ].join('\n')
       : '',
-    // Deep review of row 113, finding 5: the fold prints no blocks here, step 4 commits its files.
     FOLD_COMMIT: "and its commit is step 4's.",
     COMMIT_BLOCKS: [
       '**Landed**: for each row, its branch, the merge commit or fast-forward, and',
@@ -952,10 +762,6 @@ function autopilotLanding(lands: boolean): Record<string, string> {
   };
 }
 
-/**
- * Design 4.2's Phase 2 tokens under the other three policies: the bytes the template held before
- * them, and `null` where a token sits alone on its line, so nothing those policies render moves.
- */
 function autopilotSupervised(): Record<string, string | null> {
   return {
     EXTRA_DEFAULTS: null,
@@ -975,7 +781,6 @@ function autopilotSupervised(): Record<string, string | null> {
   };
 }
 
-/** The `2eff50c` rule for a builder's question, which both policies keep for one answer. */
 function heldQuestion(): string[] {
   return [
     '   implements a decision the row or the design already made, take it, and log it under',
@@ -984,14 +789,8 @@ function heldQuestion(): string[] {
   ];
 }
 
-/**
- * Design D2 to D5 and 4.2 under `agent-pushes`: the run decides, scopes, audits and waits by the
- * Autonomy call's answers. Each token names the answer it depends on, because the person may
- * have chosen the other one, and the skill must still say what happens then.
- */
 function autopilotAutonomy(ctx: RenderContext): Record<string, string | null> {
   return {
-    // Written once here; `/delegate`'s audit dial names the trigger row instead of its numbers.
     EXTRA_DEFAULTS: [
       '| Audit trigger: diffstat | More than 300 lines changed, or more than 8 files |',
       '| Decider questions per row | 3, then the row is held |',
@@ -1019,8 +818,6 @@ function autopilotAutonomy(ctx: RenderContext): Record<string, string | null> {
     SCOPE_RUN: scopeRun(),
     QUESTION_RULE: decider(),
     CROSS_BOARD_HOLD: [
-      // A wait on a row that cannot run anyway (held, or behind its lane) would keep the run alive
-      // for nothing, so only a wait that alone blocks a launch counts.
       "- Where the Autonomy call's question 11 took the default, a run with nothing in flight and at",
       '  least one open wait on another board, on a row that would otherwise be runnable, holds on the',
       '  holding wake instead of ending, until the end time.',
@@ -1033,11 +830,6 @@ function autopilotAutonomy(ctx: RenderContext): Record<string, string | null> {
   };
 }
 
-/**
- * Design 4.2 question 11: a board that cannot be read proves nothing about its item, so its wait
- * is unmet and held, never counted as absent (row 113 fix round, item 1). The example names this
- * repo's own board and folder, because the rule that pairs them is the same on the other board.
- */
 function crossBoard(ctx: RenderContext): string {
   const board = boardFile(ctx);
   const items = namesOf(ctx).items;
@@ -1051,14 +843,9 @@ function crossBoard(ctx: RenderContext): string {
   ].join('\n');
 }
 
-/**
- * Design 4.2's four questions, as written, except question 9's "calls the owner's", which reads
- * "marks as the owner's call" so it names the mark the decider looks for (D2).
- */
 function autonomyCall(): string {
   return [
     '',
-    // "Always": the second call is skipped when it has nothing to ask, and these four still are.
     '**Autonomy call, always, after the second call where it is asked. Four questions.** Each default',
     'is first and marked recommended.',
     '',
@@ -1075,10 +862,6 @@ function autonomyCall(): string {
   ].join('\n');
 }
 
-/**
- * Design D3: the scoping lands before the build, so the builder reads the document from the base
- * and `doctor` scans it at the land step's gate; the Deep gate stands in for the audit.
- */
 function scopeRun(): string {
   return [
     '',
@@ -1100,10 +883,6 @@ function scopeRun(): string {
   ].join('\n');
 }
 
-/**
- * Design D2: the marks are listed because a rule a decider has to interpret is one it interprets
- * in its own favour, and the class goes up when unsure because a quiet wrong answer costs more.
- */
 function decider(): string {
   return [
     '4. **A question a builder reports for the owner** is answered here, never by asking. Where the',
@@ -1112,14 +891,11 @@ function decider(): string {
     '   it owns" into a file another open row lists. The marks are the phrase "owner\'s call", a name',
     '   followed by "\'s call", "do not pick before", and an "Ask before building" entry the opening',
     '   round did not reach. Then decide by what a wrong answer does, going up a class when unsure:',
-    // The added file goes into "Files it owns" so the overlap check sees it on the next launch.
     '   - *Caught at once* (a gate or the eye shows it: a copy variant, a casing, a default value, a',
     '     file to add that no other open row lists): this session decides. Where it adds a file to the',
     '     row, it also writes that file into the row\'s "Files it owns".',
     '   - *Looks right until tested* (a choice between designs, a flow, a shared primitive): a',
     '     Default subagent decides.',
-    // Row 113 fix round, items 2 and 3: a Default decider had no way to hold, and a Deep one the
-    // ceiling forbids had no rule, so either could answer a question that was the owner's.
     '   - *Compiles and passes every gate, wrong in production* (money, sync or merge rules, a',
     '     notification, data removed, a migration, a public contract, a file two rows touch): a Deep',
     '     subagent decides. Where the tier ceiling forbids a Deep decider, the row is held.',
@@ -1156,7 +932,6 @@ function delegateBoardVars(
       '  held.',
     ].join('\n'),
     DEEP_LIFT: ", or lifted it in\n  `/autopilot`'s opening round",
-    // A run's owner messages are not one row's, so `/autopilot`'s rundown counts them, not the row.
     OWNER_TIMES: [
       ' Under',
       "  `/autopilot`, each time goes under **Owner** in the run's state file when it arrives,",
@@ -1195,12 +970,6 @@ function claimLines(items: string, landing: Landing): string[] {
   return claimCommit(items, landing === 'step' ? 'The land step' : 'Step 6');
 }
 
-/**
- * Deep review of row 113, finding 1: `passoff claim` writes the claim line into the item file
- * here, uncommitted, and the builder's branch commits the same file, so the `--ff-only` that lands
- * it is refused until the claim is committed. A tracked file is never new, so a plain
- * `git commit <path>` takes it with no `git add`.
- */
 function claimCommit(items: string, lander: string): string[] {
   return [
     'Where it is tracked, commit the claim before step 2, naming the file:',
@@ -1230,12 +999,6 @@ function wkClaimCommit(items: string): string[] {
   ];
 }
 
-/**
- * D10: the lead keeps every write to the table, and a builder writes its own close-out only where
- * the file is in its worktree. The lead's sign-off lines go into that same section in the
- * builder's worktree, so the whole record lands in the builder's commit and the primary checkout
- * holds no edit to a file the builder's branch also changes.
- */
 function boardRecord(names: RecordNames, commits: boolean, landing: Landing): string {
   if (landing === 'step') return landedRecord(names);
   if (landing === 'direct') return directRecord(names);
@@ -1245,8 +1008,6 @@ function boardRecord(names: RecordNames, commits: boolean, landing: Landing): st
 
 function delegateRecord(names: RecordNames, commits: boolean): string {
   const { ledger, ledgerStem, items } = names;
-  // Finding 4 of the Deep review: a hook can still block an agent's commit, and the record must
-  // say so, because `/autopilot` builds the next row from this branch only if it holds a commit.
   const state = commits
     ? 'committed on its branch and not merged, or "not committed" where a hook blocked it'
     : '"not yet committed"';
@@ -1276,11 +1037,6 @@ function delegateRecord(names: RecordNames, commits: boolean): string {
   ].join('\n');
 }
 
-/**
- * D1 under `agent-pushes`: the builder commits the sign-off lines itself in the land message, so
- * the lead never writes in a worktree it did not make, and the log line and `DONE` follow the
- * fast-forward, so a `DONE` row's commits are always on the base.
- */
 function landedRecord(names: RecordNames): string {
   const { ledger, ledgerStem, items } = names;
   return [
@@ -1298,15 +1054,9 @@ function landedRecord(names: RecordNames): string {
   ].join('\n');
 }
 
-/** The sentence that closes `/delegate`'s sign-off where no land step renders (decision 13). */
 const LEAD_LANDS =
   'This session, the lead, then lands the branch in step 6, by fast-forward and push.';
 
-/**
- * Decision 13 without the land step: the builder commits the sign-off lines, as the land step's
- * own step 1 has it, because a line this session left uncommitted in the builder's worktree would
- * stay out of the fast-forward. The close is the sign-off, and its last sentence says who lands.
- */
 function directRecord(names: RecordNames): string {
   const { ledger, ledgerStem, items } = names;
   return [
@@ -1325,12 +1075,6 @@ function directRecord(names: RecordNames): string {
   ].join('\n');
 }
 
-/**
- * Row 132: the sign-off lines are committed in the workspace, so they land with it, and the rest
- * of the record waits for the base to hold the landing commit. That commit is known from
- * `wk status` once it is on the base, so the row goes straight to `COMMITTED` (standard 2.2.0),
- * where `DONE` would leave a later lookup to find a hash wk already printed.
- */
 function wkRecord(names: RecordNames): string {
   const { ledger, ledgerStem, items } = names;
   return [
@@ -1385,12 +1129,6 @@ function delegateFolderVars(): Record<string, string> {
   };
 }
 
-/**
- * `/clean-up`. Only ever rendered for code + full (`offeredSkills`), so the board is always there
- * and the two axes left are the work-record shape and git. Profile P has no ledger or board to
- * fold, only folders; and without git `archive` refuses outright, because both of its checks —
- * who cites the folder, whether its final state is recorded — are questions for git.
- */
 function cleanUpVars(
   shape: SkillShape,
   names: RecordNames,
@@ -1421,7 +1159,6 @@ function cleanUpVars(
   };
 }
 
-/** Design 4.3: under `agent-pushes` the sweep commits and pushes its own changes. */
 function commitClause(pushes: boolean): string {
   if (pushes)
     return [
@@ -1463,7 +1200,6 @@ function finishedItems(shape: SkillShape, names: RecordNames): string {
   ].join('\n');
 }
 
-/** Standard 2.2.0: without git, `DONE` is the last word a row can reach, so it is finished. */
 function finishedRow(shape: SkillShape): string[] {
   if (!shape.git)
     return [
@@ -1486,17 +1222,10 @@ function finishedFolders(): string {
   ].join('\n');
 }
 
-/**
- * D6 and D16: the fold writes each `COMMITTED` item's file to the archive, reads it back, and only
- * then removes the file and its row. A `DONE` item waits for the owner's commit (standard 2.2.0),
- * because a file folded before that commit is the only copy of the work it describes.
- * Standard 2.2.0: without git that commit never comes, so `DONE` folds.
- */
 function foldMove(shape: SkillShape, names: RecordNames, landing: Landing): string {
   return [...foldMoveBody(shape, names), ...foldMoveTiming(shape, landing)].join('\n');
 }
 
-/** Design 4.3: under `agent-pushes` the land step, not the owner, committed each close-out. */
 function foldMoveTiming(shape: SkillShape, landing: Landing): string[] {
   if (!shape.git) return [];
   if (landing === 'step')
@@ -1506,7 +1235,6 @@ function foldMoveTiming(shape: SkillShape, landing: Landing): string[] {
     ];
   if (landing === 'direct')
     return ["   Run it only once every `COMMITTED` item's tracked close-out is on the base."];
-  // Row 132: wk's worker removes nothing and `wk gc` removes no archive, so each names its own.
   if (landing === 'wk')
     return [
       "   Run it only once every `COMMITTED` item's tracked close-out is on the base: `wk status`",
@@ -1561,7 +1289,6 @@ function folderMove(shape: SkillShape, pushes: boolean): string {
   ].join('\n');
 }
 
-/** Design 4.3: under `agent-pushes` the sweep commits the folder's final state itself. */
 function archiveCommit(pushes: boolean): string[] {
   if (pushes)
     return [
@@ -1576,12 +1303,6 @@ function archiveCommit(pushes: boolean): string[] {
   ];
 }
 
-/**
- * `/close-out`. Three things it asserted of every reader: that the record lands in a commit
- * beside code, that there is a board item or a phase to close, and that "gates green" is a claim
- * the reader can make. None holds on the short track, and the runtime-pass block never held for a
- * ledger target on any track.
- */
 function closeOutVars(
   shape: SkillShape,
   names: RecordNames,
@@ -1596,7 +1317,6 @@ function closeOutVars(
     RECORD_STEPS: [
       recordStep(shape, names),
       landing === 'wk' ? wkCommitStep() : '',
-      // Under `direct` too the close-out reaches the base with the branch, not by the owner's commit.
       foldStep(shape, landing !== 'none'),
       landedEarly(shape),
     ]
@@ -1610,12 +1330,6 @@ function closeOutVars(
   };
 }
 
-/**
- * Workflow-refinement D4 (ezhomesteading, 2026-10-16): every close-out ends by sweeping what
- * earlier work left finished, because nothing else runs `/clean-up` and closed folders pile up.
- * Rendered only where `/clean-up` is, so the step never names a skill that is not installed. It
- * comes after the worktree step, and like it lands above the blocks, so the model line stays last.
- */
 function cleanUpStep(shape: SkillShape, names: RecordNames): string {
   const n = shape.git ? 5 : 4;
   const what = shape.folders ? cleanUpFolders() : cleanUpBoard(names);
@@ -1642,10 +1356,6 @@ function cleanUpBoard(names: RecordNames): string[] {
   ];
 }
 
-/**
- * Row 132: under wk's queue no session commits the item's code on the base; wk writes the landing
- * commit, so the hash the record names is the one `wk status` prints for the changeset.
- */
 function wkCommitStep(): string {
   return [
     "- **Under wk's queue, the commit is the landing commit.** wk writes it when the item's changeset",
@@ -1665,7 +1375,6 @@ function workUnit(shape: SkillShape): string {
   return shape.board ? 'Every board item' : 'Every piece of work';
 }
 
-/** Where the record lands. No git, no commit to land it in — the record is the whole ritual. */
 function recordWhere(shape: SkillShape): string {
   if (!shape.git) return '';
   return shape.code ? ', in the same commit as the code' : ', in the same commit as the work';
@@ -1689,12 +1398,6 @@ function recordStep(shape: SkillShape, names: RecordNames): string {
   ].join('\n');
 }
 
-/**
- * Standard 2.0.0 (D2, D3, D4, D13): the close-out section is what the step body was, the log line
- * cites the number because the file moves at the fold, and `DONE` carries the date.
- * Standard 2.2.0: the owner commits, so the row is `DONE` before the hand-back blocks and becomes
- * `COMMITTED` with the hash once git has the commit.
- */
 function itemRecord(shape: SkillShape, names: RecordNames): string {
   const when = shape.git ? 'when, which model and on which branch' : 'when and which model';
   const committed = shape.git
@@ -1722,14 +1425,12 @@ function itemRecord(shape: SkillShape, names: RecordNames): string {
   ].join('\n');
 }
 
-/** What a close-out names; the short track has a proof line where the full one has gates. */
 function closeOutContents(shape: SkillShape): string {
   return shape.short
     ? 'what changed, why, what is now settled, how the proof line was applied (what was checked and what was seen)'
     : 'what changed, why, what is now fixed, which questions it answered';
 }
 
-/** The project-folder profile's record: no ledger at all, so no step to append (`repo.ts:184`). */
 function phaseHeader(): string {
   return [
     '- **The phase header** becomes `**BUILT <date>, commit <hash>**`, plus any deviation,',
@@ -1738,13 +1439,6 @@ function phaseHeader(): string {
   ].join('\n');
 }
 
-/**
- * The fold, as a close-out step (standard 1.2.0, Part 7).
- *
- * Absent for the project-folder profile, which has no ledger and no board to fold: its closed
- * work is archived whole by Part 7's other half, and a step telling it to trim a log it does
- * not keep is a step that reads as a mistake in the document.
- */
 function foldStep(shape: SkillShape, lands: boolean): string {
   if (shape.folders) return '';
   if (shape.items) return itemFoldStep(shape, lands);
@@ -1757,10 +1451,6 @@ function foldStep(shape: SkillShape, lands: boolean): string {
   ].join('\n');
 }
 
-/**
- * Standard 2.2.0: with no git, no commit will follow, so `DONE` is final and its prompt is dead
- * weight at once. With git, the prompt is the only copy of the work until the commit exists.
- */
 function deadOnBoard(shape: SkillShape): string {
   if (!shape.board) return '';
   return shape.git
@@ -1768,19 +1458,10 @@ function deadOnBoard(shape: SkillShape): string {
     : 'the prompts of `DONE` items, this one included, since without git no commit will follow, and ';
 }
 
-/**
- * D6 and D16, and standard 2.2.0. The item just closed is folded by a later close-out, never by
- * this one: it is `DONE` until the owner's commit exists, and until then its file is the only way
- * to rebuild the work. Standard 2.2.0: without git that commit never comes, so it folds now.
- */
 function itemFoldStep(shape: SkillShape, lands: boolean): string {
   return [...itemFoldBody(shape), ...foldTiming(shape, lands)].join('\n');
 }
 
-/**
- * Design 4.3: under `agent-pushes` the session, not the owner, put the close-out on the base.
- * Standard 2.2.0: with no git, `DONE` is final, so this item's file moves at this fold.
- */
 function foldTiming(shape: SkillShape, lands: boolean): string[] {
   if (!shape.git)
     return [
@@ -1825,10 +1506,6 @@ function landedEarly(shape: SkillShape): string {
   ].join('\n');
 }
 
-/**
- * Block B is the runtime-pass file, which only the project-folder profile has. A ledger target
- * was being told to post entries for a file its own setup never wrote, on every track.
- */
 function handBackBlocks(shape: SkillShape): string[] {
   const blocks = [
     shape.board
@@ -1859,7 +1536,6 @@ function handBackBlocks(shape: SkillShape): string[] {
   return blocks;
 }
 
-/** D7: the proof line is what replaces "gates green" wherever the short standard is the standard. */
 function proofSentence(shape: SkillShape): string {
   if (!shape.short)
     return [
@@ -1873,10 +1549,6 @@ function proofSentence(shape: SkillShape): string {
   ].join('\n');
 }
 
-/**
- * Its report sits above step 2's blocks because the model line is the first thing the owner acts
- * on, so it has to stay last in the message.
- */
 function closeOutWorktreeStep(landing: Landing): string {
   return [
     landing === 'wk'
@@ -1956,11 +1628,6 @@ function worktreeLimits(maker: 'run' | 'session', landing: Landing): string[] {
   ];
 }
 
-/**
- * Design 4.1, section 7: under `agent-pushes` the merge is the land step's. The sentence on the
- * owner's commit goes too: no commit waits for the owner under that policy, and design 4.5's
- * sweep regex matches it.
- */
 function landedLimits(): string[] {
   return [
     'The merge happened in the land step; this step only removes. Keep every other worktree, and',
@@ -1970,11 +1637,6 @@ function landedLimits(): string[] {
   ];
 }
 
-/**
- * Under `agent-pushes` without the land step (project folders always, a board unless its profile
- * sets `landStep`), this step is where the session lands (D6 As built, 2026-10-16). `--ff-only` keeps D1's guarantee that the base takes only a tree a
- * gate ran on; a refusal leaves the branch unmerged, so the checks below keep its worktree.
- */
 function directLimits(): string[] {
   return [
     'First land each branch whose work is signed off: from the primary checkout, with `git -C` and',
@@ -1987,11 +1649,6 @@ function directLimits(): string[] {
   ];
 }
 
-/**
- * `/handoff`. It named the full ledger's standing sections by name, told the reader to read the
- * ledger "before the board", and closed by demanding every gate command be run once before it is
- * written into an `Environment` section the short ledger does not have.
- */
 function handoffVars(shape: SkillShape, names: RecordNames): Record<string, string> {
   return {
     LEDGER_AND_BOARD: ledgerAndBoard(shape),
@@ -2017,7 +1674,6 @@ function ledgerAndBoard(shape: SkillShape): string {
   ].join('\n');
 }
 
-/** D3: once the step log leaves, the ledger is small enough to read whole, then one item file. */
 function readBefore(shape: SkillShape, names: RecordNames): string {
   const work = shape.code ? 'before any code' : 'before any work';
   if (shape.items)
@@ -2025,7 +1681,6 @@ function readBefore(shape: SkillShape, names: RecordNames): string {
   return shape.board ? `before the board and ${work}` : work;
 }
 
-/** The 1.x record, which the light track keeps because it writes no board (D3 As built). */
 function stepRecording(shape: SkillShape): string {
   return [
     '## Appending a step',
@@ -2055,7 +1710,6 @@ function stepNames(shape: SkillShape): string {
   ].join('\n');
 }
 
-/** Standard 2.0.0: the close-out section and the log line replace the step (D2 to D4, D13). */
 function itemRecording(shape: SkillShape, names: RecordNames): string {
   const { items, ledgerStem } = names;
   return [
@@ -2079,10 +1733,6 @@ function itemRecording(shape: SkillShape, names: RecordNames): string {
   ].join('\n');
 }
 
-/**
- * `/passoff`. Where the prompt goes (D1, D7, D16), and what is true once it has run: the close-out
- * section on 2.0.0, the ledger step on a 1.x board and in project folders.
- */
 function passoffVars(
   shape: SkillShape,
   names: RecordNames,
@@ -2095,10 +1745,6 @@ function passoffVars(
   };
 }
 
-/**
- * Autonomous-autopilot D10: the phrase `/autopilot`'s decider holds a row on (D2). Only where that
- * skill renders and the run may decide unattended, so every other policy keeps its bytes.
- */
 function ownersCall(ctx: RenderContext): boolean {
   return rendersAutopilot(ctx) && agentPushes(ctx);
 }
@@ -2111,11 +1757,6 @@ function ownersCallSentence(): string {
   ].join('\n');
 }
 
-/**
- * Autonomous-autopilot D7: after the fold the run commits its own folder and the fold's tracked
- * moves, by name, and pushes. Words as design 4.2's "Step 4 gains"; the inner backticks around
- * the two file names are dropped, because a code span cannot nest one.
- */
 function endCommit(): string {
   return [
     "   Then commit the run from the primary checkout, with `git -C`: `git add <the run folder's",
@@ -2144,10 +1785,6 @@ function promptHome(names: RecordNames): string {
   ].join('\n');
 }
 
-/**
- * The line break inside the code-and-git form is the wrapping the template shipped with, kept so
- * that the one shape this row does not change renders the byte it rendered before.
- */
 function citationForms(shape: SkillShape): string {
   if (shape.code)
     return shape.git

@@ -1,26 +1,11 @@
-/**
- * Autonomous-autopilot Phase 1 (design 4.5, G45, BD-6): under `agent-pushes` no rendered file
- * says the merge, the push or the commit is anyone's but the agent's. The sweep is six sentences
- * across four skills, so the check reads every file `renderAll` plans rather than one skill.
- * It runs on both work-record shapes: project folders get no land step, and their builder rule
- * and worktree step say who lands instead (D6 As built, 2026-10-16).
- *
- * A file of its own rather than lines appended to `agent-pushes.test.ts`, which pins the rule line
- * (X1).
- */
 import { describe, expect, test } from 'bun:test';
 import type { Answers, PlannedFile, WorkProfile } from '../src/lib/types.ts';
 import { renderAll } from '../src/render/index.ts';
 import { DEFAULT_ANSWERS, PROSE_LAND_STEP, testContext, testRepoPlan } from './helpers.ts';
 
-/** Design 4.5, as written, global so `match` returns every hit. */
 const OWNERS_GIT =
   /never (push|merge)|no branch is pushed|commits? (is|are) the owner|pushing is|owner'?s commit|owner has committed|landing it is yours|merges nothing|commit blocks for everything/gi;
 
-/**
- * Code + full + git: on a board it renders `/delegate` and `/autopilot`, on project folders
- * `/delegate` alone (D22).
- */
 async function render(
   commitPolicy: string,
   workProfile: WorkProfile = 'ledger',
@@ -38,7 +23,6 @@ async function render(
   return renderAll(testContext(answers, testRepoPlan({ workProfile })));
 }
 
-/** A sentence wrapped across two lines must still match, so whitespace reads as one space. */
 function joined(files: PlannedFile[]): string {
   return files
     .map((f) => f.contents)
@@ -55,7 +39,6 @@ describe('the sweep leaves no owner-only git sentence under agent-pushes', () =>
     expect(joined(await render('agent-pushes')).match(OWNERS_GIT)).toBeNull();
   });
 
-  // Decision 13, 2026-10-16: the default leaves out the land step, and the lead still lands.
   test('passes: nothing rendered on a board without the land-step key matches', async () => {
     expect(joined(await render('agent-pushes', 'ledger', {})).match(OWNERS_GIT)).toBeNull();
   });
@@ -74,12 +57,9 @@ describe('the sweep leaves no owner-only git sentence under agent-pushes', () =>
     const hits = [skillText(files, 'delegate'), skillText(files, 'close-out')]
       .join(' ')
       .match(OWNERS_GIT);
-    // `/delegate`: "Never push", "never merge", "merges nothing", "owner's commit";
-    // `/close-out`: "merges nothing", "owner's commit".
     expect(hits?.length ?? 0).toBeGreaterThanOrEqual(6);
   });
 
-  // Deep review of row 113, finding 4: the regex missed `/clean-up`'s print-blocks sentence.
   test("violates: agent-commits' /clean-up commit-blocks sentence is one of the matches", async () => {
     const cleanUp = (await render('agent-commits')).filter((f) =>
       f.path.endsWith('clean-up/SKILL.md'),
@@ -88,7 +68,6 @@ describe('the sweep leaves no owner-only git sentence under agent-pushes', () =>
   });
 });
 
-/** D6 As built, 2026-10-16: who lands on project folders, stated as a fact. */
 const FOLDERS_BUILDER =
   'This session lands your branch once the item is signed off: it runs `git merge --ff-only` and `git push` on the base.';
 const FOLDERS_LAND =

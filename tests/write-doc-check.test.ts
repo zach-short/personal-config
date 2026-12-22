@@ -76,7 +76,6 @@ async function spawn(argv: string[], stdin: string, path: string): Promise<Run> 
   return { code, stdout, stderr };
 }
 
-/** The script in hook mode, with `payload` on stdin as Claude Code sends it. */
 function hook(payload: string | object, path = process.env.PATH ?? ''): Promise<Run> {
   const body = typeof payload === 'string' ? payload : JSON.stringify(payload);
   return spawn([BASH, CHECK, 'hook'], body, path);
@@ -98,7 +97,6 @@ function edit(file: string, newString: string): object {
   };
 }
 
-/** A file on disk, as the save left it. Hook mode reads the stamp from here. */
 async function saved(name: string, text: string): Promise<string> {
   const path = join(dir, name);
   await mkdir(join(path, '..'), { recursive: true });
@@ -106,7 +104,6 @@ async function saved(name: string, text: string): Promise<string> {
   return path;
 }
 
-/** A `PATH` holding every tool the script uses, minus `without`. */
 async function pathWithout(without: string): Promise<string> {
   const bin = join(dir, `bin-without-${without}`);
   await mkdir(bin, { recursive: true });
@@ -117,7 +114,6 @@ async function pathWithout(without: string): Promise<string> {
   return bin;
 }
 
-/** Answers under which every condition holds, so each negative case changes exactly one. */
 const EVERY: Answers = {
   ...DEFAULT_ANSWERS,
   workKind: 'non-code',
@@ -250,7 +246,6 @@ describe('the PostToolUse entry follows the answers, whatever is saved', () => {
     });
   }
 
-  /** The merge de-duplicates by exact JSON, so this is what holds BD-6 once a release ships. */
   test('a second merge over what the first wrote adds nothing', async () => {
     const previous = (await exists(claudeSettingsFile()))
       ? await readText(claudeSettingsFile())
@@ -437,11 +432,6 @@ const PARTS: StampParts = {
 };
 const STAMP = stampLine(PARTS);
 
-/**
- * Design hazard 1. Each fixture is a file on disk and says whether it is stamped. The expected
- * verdict is written out, so a bug the TypeScript and the port shared would still fail here;
- * then both are held to it. The stamped ones are built with the writers themselves.
- */
 const FIXTURES: Array<[string, string, boolean]> = [
   ['line 1 of a markdown file', withStamp(`# Ledger\n\n${DASHED}`, PARTS), true],
   [
@@ -465,11 +455,8 @@ const FIXTURES: Array<[string, string, boolean]> = [
     withStamp(`# Ledger\n${DASHED}`, PARTS).replace(/\n/g, '\r\n'),
     true,
   ],
-  // The pattern is not anchored at the start of its line, in `readStamp` or in the port.
   ['line 1, after other text on the same line', `Quoted: ${STAMP}\n${DASHED}`, true],
   ['quoted in prose on line 3', `# Notes\n\nIt reads ${STAMP} there.\n${DASHED}`, false],
-  // The stamp sits on the first line after the `---`, where a reader that took line 0 for the
-  // close would find it.
   ['right below a frontmatter block that never closes', `---\n${STAMP}\n${DASHED}`, false],
   ['two lines below a shebang', `#!/usr/bin/env bash\n\n${stampLine(PARTS, 'sh')}\n`, false],
   ['a frontmatter block followed only by blank lines', '---\nname: x\n---\n\n\n', false],

@@ -14,12 +14,6 @@ import { repoRoot } from '../src/lib/paths.ts';
 import { cleanup, tempDir } from './helpers.ts';
 
 describe('disk', () => {
-  /**
-   * The whole reason this module exists rather than a bare `stat`. `Bun.file().exists()` was
-   * false for a directory, and two callers are built on that: `discover.ts` probes directories
-   * separately, and `isGitRepo` tells a `.git` directory from a worktree's `.git` file. A version
-   * that answered `true` here would break both without failing any other test.
-   */
   test('exists is true for a file and false for a directory', async () => {
     const dir = await tempDir();
     try {
@@ -45,12 +39,6 @@ describe('disk', () => {
     }
   });
 
-  /**
-   * `writeText`'s third argument, and the two facts behind it, measured 2026-09-18 rather than
-   * assumed: a 0644 file run as a command fails, and `writeFile`'s own `mode` option would not
-   * have fixed it — the option is honoured only when the call *creates* the file, so it is
-   * silently ignored for exactly the install that needs repairing. Hence the explicit `chmod`.
-   */
   test('writeText applies a mode, and applies it to a file that already exists', async () => {
     const dir = await tempDir();
     try {
@@ -67,7 +55,6 @@ describe('disk', () => {
     }
   });
 
-  /** The other ~44 call sites: no third argument, no permission change, not even on a re-write. */
   test('writeText without a mode leaves permissions to the filesystem', async () => {
     const dir = await tempDir();
     try {
@@ -126,7 +113,6 @@ describe('disk', () => {
     }
   });
 
-  /** Callers attach their own `.catch()`; several treat a missing file as an empty one. */
   test('readText and readJson reject on a path that is not there', async () => {
     const dir = await tempDir();
     try {
@@ -153,12 +139,6 @@ describe('disk', () => {
 });
 
 describe('repoRoot', () => {
-  /**
-   * The invariant that has to hold in both layouts: a checkout runs from `src/lib/`, the published
-   * bin is one bundled file in `dist/`. Counting `..` segments is right in exactly one of them,
-   * and wrong resolves into `node_modules/` — which fails as a missing profile much later, not
-   * as a crash. Asserting the marker rather than a literal path is what makes this layout-proof.
-   */
   test('resolves to the directory holding package.json, not a fixed number of levels up', async () => {
     const root = repoRoot();
 
@@ -177,10 +157,6 @@ describe('repoRoot', () => {
   });
 });
 
-/**
- * Since 2026-10-16 a regular file is written to a temp name and renamed over, so a reader never
- * sees a torn file and two writers' last rename wins whole (the claim race, row 121).
- */
 describe('writeText writes by rename', () => {
   test('leaves no temp file behind, on a new file or an overwrite', async () => {
     const dir = await tempDir();

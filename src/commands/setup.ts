@@ -65,11 +65,6 @@ import { renderAll } from '../render/index.ts';
 import { shadowingCopies } from '../render/skills.ts';
 import { standardVersion } from '../render/standard.ts';
 
-/**
- * `prompters` is the bare command's frame (bare-command-home BD-5): one prompter for the
- * questions, one for the batch confirm, as below. With none, a terminal gets clack and anything
- * else the defaults, as before. The frame draws its own header, so it gets no clack intro.
- */
 export async function runSetup(
   cli: Cli,
   prompters?: { ask: Prompter; confirm: Prompter },
@@ -85,7 +80,6 @@ export async function runSetup(
   const answers: Answers = { ...config.answers };
   await reportSaved();
 
-  // Only a person can be interrupted mid-question; `--yes` has no run worth recovering.
   const prompter = interactive ? checkpointing(asking, await offerResume(asking)) : asking;
 
   await askPhase('you', prompter, answers, config);
@@ -105,11 +99,6 @@ export async function runSetup(
   return endRun(await finish(cli, changes, prompters?.confirm ?? clackPrompter(), hidden));
 }
 
-/**
- * Saved answers are *offered*, never slipped in. They are already this run's defaults by the
- * time the first question is asked — they are a merge layer — so the only honest thing left is
- * to say so out loud, and where they came from, before the person starts confirming them.
- */
 async function reportSaved(): Promise<void> {
   const saved = await savedUserConfig();
   const count = Object.keys(saved.answers ?? {}).length;
@@ -117,10 +106,6 @@ async function reportSaved(): Promise<void> {
   say(`Loaded ${count} saved answer(s) from ${short(configFile())} — this run's defaults.`);
 }
 
-/**
- * The one place that decides whether an unfinished run is picked up. Declining clears the
- * checkpoint: a run abandoned on purpose should not be offered back every time setup starts.
- */
 async function offerResume(prompter: Prompter): Promise<ResumeEntry[]> {
   const offer = await readCheckpoint();
   if (offer.kind === 'stale') {
@@ -151,20 +136,14 @@ async function chooseRepos(
   const scans = await scanProjectsDir(dir);
 
   if (scans.length === 0) {
-    // Not "no git repos": discovery looks for plain directories too now (D5), so naming only
-    // the half that was searched would send someone off to `git init` a folder that qualifies.
     say(`No repos or folders found one level under ${short(expandHome(dir))}.`);
     return [];
   }
 
   say(targetList(scans, short(expandHome(dir))));
 
-  // Through the prompter, not around it. `--yes` takes every target found, which is what
-  // "accept every default" means for a question of this shape; a terminal asks.
   const picked = await prompter.pick(scans);
   say(`Configuring ${picked.length} of ${scans.length} found.`);
-  // Everything after this is asked once per repo under the same question ids, so a resumed run
-  // that picked a different set here must stop replaying rather than answer for the wrong repo.
   await prompter.mark?.('repos', repoKey(picked));
   const login = config.identity.githubLogin ?? (await githubLogin());
 
@@ -175,7 +154,6 @@ async function chooseRepos(
   return plans;
 }
 
-/** The picked set as one order-independent string, which is all a replay needs to compare. */
 function repoKey(scans: RepoScan[]): string {
   return scans
     .map((s) => s.path)
@@ -183,31 +161,6 @@ function repoKey(scans: RepoScan[]): string {
     .join(',');
 }
 
-/**
- * The ownership guard. A remote whose owner is not the signed-in login forces untracked mode
- * and the tracked question is never asked — writing a rule file into someone else's repo is
- * not a thing the user should have to remember to decline.
- *
- * **A plain folder is `owned`, and that is a decision rather than a fallthrough** (D5, and the
- * same class of problem DIAL-11 names). `ownsRepo(login, null)` answers `false` for a folder,
- * because a folder has no remote and `ownsRepo`'s contract is that ownership needs proof — but
- * that `false` would mean "someone else's", print `remote owner unknown ≠ you` at a directory
- * that has no remote to have an owner, and force a `trackMode` that DIAL-11 says has no
- * referent here. The evidence that makes a target *not* yours is a remote naming somebody
- * else, and a folder cannot acquire one. So the guard is answered rather than left to decide a
- * case it was not written for.
- *
- * `track-mode` is then skipped by id rather than by its `when`. Its condition is
- * `owned && usesGit` (D14), and `usesGit` is a fact about the *person* from the `you` phase —
- * true of them while still being false of this one target. A per-target derived key would have
- * to be read by the browser too, which has no filesystem to derive it from, so the skip lives
- * here, where the target is.
- *
- * Exported as an internal seam, not as API: DIAL-11's whole claim is about what is asked and
- * what is recorded for one target, and neither is observable from `runSetup`, which needs a
- * scanned directory and a terminal. Every input is already a parameter, `src/cli.ts` stays this
- * package's only public surface, and `tests/folder-targets.test.ts` is the caller.
- */
 export async function planRepo(
   scan: RepoScan,
   login: string | null,
@@ -246,28 +199,19 @@ export async function planRepo(
     trackMode: trackModeFor(perRepo, folder),
     archiveHome: archiveFor(perRepo, scan),
     owned,
-    // Asked into `perRepo` and, until 2026-09-19, left there: `pickShared` copies back only what
-    // is about the person, and the plan carried no slot for it, so the answer never reached a
-    // renderer or the saved record. It rides on the plan because it is this target's.
     proofLine: String(perRepo.proofLine ?? '').trim(),
-    // The same trip as the line above it, deliberately (D23): asked into `perRepo`, left out of
-    // `pickShared` because it is this target's and not the person's, and carried here so
-    // `targetAnswers` can lay it back over the shared answers for the renderers and the record.
     offLimits: String(perRepo.offLimits ?? '').trim(),
-    // Tier ceiling is per-repo, asked in discover phase, and carried here for renderers.
     tierCeiling: (perRepo.tierCeiling === 'default' || perRepo.tierCeiling === 'mechanical'
       ? perRepo.tierCeiling
       : 'deep') as 'deep' | 'default' | 'mechanical',
   };
 }
 
-/** A folder's mode is settled by what it is, so no answer can have overwritten it (DIAL-11). */
 function trackModeFor(perRepo: Answers, folder: boolean): TrackMode {
   if (folder) return 'n/a';
   return perRepo.trackMode === 'untracked' ? 'untracked' : 'tracked';
 }
 
-/** Answers that are about the person, not the repo, flow back so they are asked once. */
 function pickShared(perRepo: Answers): Answers {
   return {
     mode: perRepo.mode ?? 'solo',
@@ -276,13 +220,6 @@ function pickShared(perRepo: Answers): Answers {
   };
 }
 
-/**
- * The tier ceiling's model IDs are asked in `discover`, right after the ceiling that needs them,
- * but they are the person's (D1, `PERSONAL_ANSWERS`): which model *is* Mechanical does not change
- * between repos. So they flow back like `mode` does — the next capped repo offers them as its
- * default, and they reach the saved config. Only keys actually answered are copied, so an
- * uncapped run does not save an empty model ID.
- */
 function pickModelIds(perRepo: Answers): Answers {
   const keys = ['modelIds.default', 'modelIds.mechanical', 'modelIds.light'];
   return Object.fromEntries(
@@ -300,10 +237,6 @@ function archiveFor(answers: Answers, scan: RepoScan): string {
   return raw.replaceAll('<repo>', scan.name) || (scan.archiveHome ?? '');
 }
 
-/**
- * Every target's context, rendered and resolved into one plan. Exported for `init` (init-command
- * BD-8), its second caller, which hands it the one folder it plans; `runSetup` is the first.
- */
 export async function planEverything(
   config: Config,
   answers: Answers,
@@ -323,13 +256,8 @@ export async function planEverything(
   ];
 }
 
-/**
- * Where the record guard's `prior` comes from, once the plan's files are known. A parameter, so a
- * test that calls `planEverything` with no repo on disk renders as before.
- */
 export type PriorSource = (files: PlannedFile[]) => Promise<PriorRender>;
 
-/** `setup`'s and `init`'s source: each target's own render at the stamps already on its disk. */
 export function priorSource(cli: Cli, repos: RepoPlan[]): PriorSource {
   return (files) =>
     priorRender(
@@ -339,12 +267,6 @@ export function priorSource(cli: Cli, repos: RepoPlan[]): PriorSource {
     );
 }
 
-/**
- * The plan with the `settings.json` entries no target wants marked for removal
- * (setup-hook-leftovers BD-1, BD-3). What the run wants is the union of every context's planned
- * merge, read before `dedupe`, so an entry any target renders is kept. Decided here and not in
- * `renderAll`, which stays a function of the answers: `doctor`'s rerender never sees a prune.
- */
 async function pruneHooks(
   files: PlannedFile[],
   rendered: PlannedFile[],
@@ -394,7 +316,6 @@ function removedLeftover(file: GlobalFile): Promise<PlannedChange | null> {
   return resolveLeftover(file.path, `${file.label} (no longer installed)`);
 }
 
-/** The parsed `settings.json` the run leaves; null where there is none, undefined where it does not parse. */
 async function settingsLeft(resolved: PlannedChange[]): Promise<unknown> {
   const change = resolved.find((c) => c.file.path === claudeSettingsFile());
   const text =
@@ -411,12 +332,6 @@ async function settingsLeft(resolved: PlannedChange[]): Promise<unknown> {
   }
 }
 
-/**
- * A removal for each global file this tool wrote that no target's context rendered
- * (setup-global-leftovers D1, BD-1). Read after `dedupe`, so a path any target renders is kept:
- * two targets on two tracks keep both tracks' files. `init` drops every one of these with the
- * rest of the global plan (`insideOnly`), and `doctor`'s rerender never calls this.
- */
 async function leftovers(files: PlannedFile[]): Promise<PlannedChange[]> {
   const rendered = new Set(files.map((file) => file.path));
   const found = await Promise.all(
@@ -427,20 +342,11 @@ async function leftovers(files: PlannedFile[]): Promise<PlannedChange[]> {
   return found.filter((change): change is PlannedChange => change !== null);
 }
 
-/**
- * One stamp per repo, not one per run, because `archiveHome` is resolved per repo — `<repo>`
- * becomes the repo's own name — and the resolved value is what `.personal-config.json` saves.
- * Hashing the unresolved profile template instead stamped every repo with a hash `doctor`
- * could never reproduce. Found 2026-09-15, and only by a profile carrying a real archive home:
- * where that answer is empty both forms are the empty string, and the bug hides.
- */
 async function contextFor(
   merged: Config,
   answers: Answers,
   repo: RepoPlan | null,
 ): Promise<RenderContext> {
-  // The per-target answers are hashed and saved along with the shared ones, so the stamp on a
-  // repo's files answers for the proof line that rendered them (D7) and `doctor` can rebuild it.
   const forTarget = targetAnswers(answers, repo);
   const config: Config = repo
     ? { ...merged, archiveHome: repo.archiveHome, answers: forTarget }
@@ -450,14 +356,11 @@ async function contextFor(
     date: today(),
     configHash: await configHash(config),
     standardVersion: await standardVersion(),
-    // Every renderer writes a file this tool may replace; only `doctor --fix` and a person's
-    // editor ever write the marker (stamp-provenance `DESIGN.md` D1).
     adapted: false,
   };
   return { config, answers: forTarget, stamp, date: today(), repo };
 }
 
-/** Every note the preview carries below its summary line, each printed only when it applies. */
 async function sayWarnings(changes: PlannedChange[], hidden: HiddenFile[]): Promise<void> {
   const guarded = changes.filter((c) => c.guard === 'no-stamp');
   if (guarded.length > 0) say(leftAlone(guarded));
@@ -468,15 +371,10 @@ async function sayWarnings(changes: PlannedChange[], hidden: HiddenFile[]): Prom
   const shadows = shadowNote(await shadowingCopies(changes.map((c) => c.file.path)));
   if (shadows) say(shadows);
 
-  // Check for tier ceiling override warnings (F2/F4)
   const ceilingWarning = await checkTierCeilingOverrides(changes);
   if (ceilingWarning) say(ceilingWarning);
 }
 
-/**
- * shared-skills-track PLAN BD-3. `leftovers` never removes a file this tool did not write, or one
- * marked `adapted`, and such a global copy wins over each folder's own (F14). Named, not removed.
- */
 function shadowNote(paths: string[]): string | null {
   if (paths.length === 0) return null;
   return [
@@ -509,20 +407,13 @@ function modelsFrom(answers: Answers, config: Config): Config['models'] {
   };
 }
 
-/**
- * Check if any repo has a tier ceiling that would be overridden by global availableModels.
- * Warns the user but does not edit the global file — that is the person's call (F2, F4).
- */
 async function checkTierCeilingOverrides(changes: PlannedChange[]): Promise<string | null> {
   const global = await savedUserConfig();
   const globalModels = global.models;
   if (!globalModels) return null;
 
-  // Check if any of the global models would override a repo ceiling
   const hasMismatch = changes.some((change) => {
     if (!change.file.path.includes('.claude/settings.local.json')) return false;
-    // This change is for a repo's tier ceiling
-    // The global models would override if Deep is in the global list
     const globalDeep = globalModels.deep;
     return globalDeep && globalDeep.length > 0;
   });
@@ -587,8 +478,6 @@ export async function finish(
     return 'already-current';
   }
 
-  // Declining the preview keeps the checkpoint on purpose, so say so rather than implying the
-  // thirty answers behind this confirmation went with it.
   if (!(await confirmBatch(cli, real, prompter))) {
     say(cancelMessage());
     const hookHelp = declinedHookHelp(changes.map((c) => c.file));
@@ -612,12 +501,6 @@ export async function finish(
   return 'written';
 }
 
-/**
- * A skill folder emptied by this run's removals goes with them (setup-global-leftovers BD-5), so
- * `~/.claude/skills/` lists no skill that is not there. Only a folder directly under it: `fold`'s
- * removals keep their folders, and so does every other path here. `undo` makes the folder again
- * when it copies a file back.
- */
 async function removeEmptySkillFolders(removed: string[]): Promise<void> {
   const folders = new Set(removed.map((path) => dirname(path)));
   for (const folder of folders) {
@@ -625,32 +508,17 @@ async function removeEmptySkillFolders(removed: string[]): Promise<void> {
   }
 }
 
-/**
- * The hooks folder this tool owns, where this run's removals emptied it (setup-hook-leftovers
- * BD-8, GATE 2 Q4). Only `~/.claude/hooks/personal-config/`, never `~/.claude/hooks/`, which other
- * tools share. `undo` makes it again when it copies a script back.
- */
 async function removeEmptyHooksFolder(removed: string[]): Promise<void> {
   if (removed.some((path) => dirname(path) === claudeHooksDir())) {
     await removeIfEmpty(claudeHooksDir());
   }
 }
 
-/**
- * Every ending goes through one place, so which of them leaves a run to pick up is a single
- * decision rather than four scattered returns — which is how "already current" kept a
- * checkpoint and offered to resume a run that had reached its end (found 2026-09-15).
- */
 async function endRun(outcome: RunOutcome): Promise<number> {
   if (retiresCheckpoint(outcome)) await clearCheckpoint();
   return 0;
 }
 
-/**
- * Named rather than counted. A file the stamp guard refused is the one outcome a person cannot
- * infer from what was written — it looks identical to "already current" in a total — and the
- * way out of it is a choice only they can make.
- */
 function leftAlone(guarded: PlannedChange[]): string {
   return [
     `\n${guarded.length} file(s) left alone — no stamp, so this tool did not write them:`,
@@ -659,18 +527,10 @@ function leftAlone(guarded: PlannedChange[]): string {
   ].join('\n');
 }
 
-/**
- * A record this run would have replaced before record-overwrite, now counted apart from "already
- * current", which it is not: its bytes differ from the seed, and they are meant to.
- */
 function keptNote(kept: number): string {
   return kept > 0 ? `, ${kept} record(s) kept as they are` : '';
 }
 
-/**
- * Named, as `leftAlone` names its files, because the new version is one the person may want: a
- * changed commit line lands in the router only this way. Both ways out are theirs to take.
- */
 function leftEdited(edited: PlannedChange[]): string {
   return [
     `\n${edited.length} file(s) left alone — changed since this tool wrote them:`,
@@ -679,25 +539,6 @@ function leftEdited(edited: PlannedChange[]): string {
   ].join('\n');
 }
 
-/**
- * The gate in front of the batch write, and the only one — `finish` calls it unconditionally.
- *
- * `--force` skips it, and with no TTY there is nobody to ask, so the preview printed above is
- * the whole contract. That is the rule `confirmWrite` already states for `archive` and
- * `passoff`. `setup` was the one command that never read `--force` at all: it gated the confirm
- * on `interactive`, which is `isTTY && !cli.yes`. So `--yes` alone skipped this entirely —
- * contradicting its own help text, "still previews, still confirms" — and `--force` changed
- * nothing here at all. Both found 2026-09-17.
- *
- * It takes `cli` rather than a bare `force` so a test can drive real flag combinations through
- * it, and the prompter stays a parameter rather than a `clackPrompter()` reached for in here,
- * so the seam can be answered without a raw TTY.
- *
- * "Unconditionally" is the half of that first line that `tests/confirm-gate.test.ts` cannot see,
- * because it calls this directly: an `interactive &&` back in front of the call in `finish`
- * leaves every case there green. `tests/decline-seam.test.ts` is what pins it, by declining a
- * `--yes` run through `finish` — the exact combination the old gate let through unasked.
- */
 export async function confirmBatch(
   cli: Cli,
   real: PlannedChange[],
@@ -713,7 +554,6 @@ export async function confirmBatch(
   return prompter.confirm(`Write these ${real.length} file(s)?`, true);
 }
 
-/** `pbcopy` where it exists; the file is on disk either way, so failure is not an error. */
 async function copyPart0(changes: PlannedChange[]): Promise<void> {
   const part0 = changes.find((c) => c.file.path.endsWith('PART0-PROMPT.md'));
   if (!part0) return;

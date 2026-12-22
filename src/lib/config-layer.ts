@@ -27,8 +27,6 @@ export function asConfigLayer(parsed: unknown, from: string): ConfigLayer {
   if (parsed.archiveHome !== undefined) {
     layer.archiveHome = asString(parsed.archiveHome, 'archiveHome', from);
   }
-  // Narrowed like `answers`, so a hand-edited record is refused by field rather than trusted.
-  // `mergeLayer` leaves it out of `Config`, which is what keeps it out of the merge and the hash.
   if (parsed.globalAnswers !== undefined) {
     layer.globalAnswers = asAnswers(parsed.globalAnswers, from, 'globalAnswers');
   }
@@ -70,8 +68,6 @@ function asIdentity(value: unknown, from: string): NonNullable<ConfigLayer['iden
   return { githubLogin: login };
 }
 
-// Every key of `ModelTiers`. A tier missing here is dropped from every layer without a word:
-// Light was, from its addition until board item 96, so a profile's Light model rendered `<unset>`.
 const TIERS = [
   'deep',
   'default',
@@ -110,7 +106,6 @@ function asString(value: unknown, field: string, from: string): string {
   return value;
 }
 
-/** Both halves of what a person needs to fix it: which document, and which field in it. */
 function problem(from: string, field: string, expected: string): string {
   return `${from}: "${field}" is not ${expected}`;
 }

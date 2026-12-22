@@ -1,8 +1,3 @@
-/**
- * The frame's prompters, driven through streams with key bytes (bare-command-home Phase 2). What
- * a person sees is asserted as text; that it redraws in place in a real terminal is the owner's
- * walk, because the harness has no TTY.
- */
 import { afterEach, describe, expect, test } from 'bun:test';
 import { BACK } from '../src/lib/ask.ts';
 import { framePrompters } from '../src/lib/frame.ts';
@@ -54,14 +49,12 @@ describe('a select', () => {
     await framePrompters(without.io).ask.ask(question(), 'first', false);
     expect(without.screens[0]).not.toContain('← back');
 
-    // Up from the first option wraps to the last, which is `← back`.
     const { io, screens } = drive(always(`${KEY.up}${KEY.enter}`));
     expect(await framePrompters(io).ask.ask(question(), 'first', true)).toBe(BACK);
     expect(screens[0]).toContain('← back');
   });
 
   test('Read more… opens the long form and comes back to the same question', async () => {
-    // Read more is the last option with no back: up from the first lands on it.
     const { io, screens } = drive(inTurn(`${KEY.up}${KEY.enter}`, KEY.enter, KEY.enter));
     expect(await framePrompters(io).ask.ask(question(), 'first')).toBe('first');
     expect(screens).toHaveLength(3);

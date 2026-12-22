@@ -49,7 +49,6 @@ describe('inTurn', () => {
 });
 
 describe('every disk function takes its turn', () => {
-  /** Holds the turn until `release()`, so a function that skips the queue settles first. */
   async function holdTheTurn(): Promise<() => Promise<void>> {
     let release = () => {};
     const held = disk.inTurn(

@@ -1,9 +1,3 @@
-/**
- * A deliberately small diff: trim the shared head and tail, print what is left. It is enough
- * to answer the only question the preview has to answer — "what is this about to change in a
- * file I already have?" — without a diff library.
- */
-
 export type DiffLine = { kind: ' ' | '-' | '+'; text: string };
 
 export function diffLines(before: string, after: string): DiffLine[] {

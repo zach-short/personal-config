@@ -4,11 +4,6 @@ import { exists, readdir, readJson } from './disk.ts';
 import { contractHome, expandHome, profilesDir, repoRoot } from './paths.ts';
 import type { Answers, AnswerValue, Question } from './types.ts';
 
-/**
- * A profile is a named set of the answers that belong to a folder, saved once and applied to as
- * many folders as the person likes. The answers that belong to the person (commit policy, hooks,
- * models, chat style) are not in it: `global` sets those once, and a folder never overrides them.
- */
 export type UserProfile = {
   name: string;
   description: string;
@@ -17,16 +12,10 @@ export type UserProfile = {
   folders: string[];
 };
 
-/** The three `you` answers that describe a folder's work rather than the person (init D4). */
 export const TRACK_IDS = ['work-kind', 'config-weight', 'uses-git'];
 
-/**
- * Asked per folder and never shared: where to look for repos, how a folder proves its work and
- * what it must not touch. A folder keeps its own answers to these when a profile is applied.
- */
 export const FOLDER_ONLY_IDS = ['projects-dir', 'proof-line', 'off-limits'];
 
-/** The model ceiling and the model each capped tier stands for, asked as one step. */
 export const CEILING_IDS = [
   'tier-ceiling',
   'model-ids-default',
@@ -37,7 +26,6 @@ export const CEILING_IDS = [
   'model-ids-light-other',
 ];
 
-/** The most expensive model a profile's folders may run, in a few words for a list. */
 export function ceilingOf(answers: Answers): string {
   if (answers.workKind === 'non-code') return 'no model ceiling';
   const ceiling = answers.tierCeiling ?? 'deep';
@@ -47,7 +35,6 @@ export function ceilingOf(answers: Answers): string {
   return 'any model';
 }
 
-/** The questions a profile asks, in the order `setup` asks them. */
 export function profileQuestions(): Question[] {
   return [
     ...YOU_QUESTIONS.filter((q) => TRACK_IDS.includes(q.id)),
@@ -60,7 +47,6 @@ export function profileKeys(): Set<string> {
   return new Set(profileQuestions().map((q) => q.configKey));
 }
 
-/** The subset of `answers` a profile saves, sorted so the file is diff-stable. */
 export function profileAnswers(answers: Answers): Answers {
   const keys = profileKeys();
   return Object.fromEntries(
@@ -70,7 +56,6 @@ export function profileAnswers(answers: Answers): Answers {
   );
 }
 
-/** `Heavy setup` → `heavy-setup`: the file name, and what a command line names it by. */
 export function slugOf(name: string): string {
   return name
     .toLowerCase()
@@ -82,7 +67,6 @@ export function profilePath(name: string): string {
   return join(profilesDir(), `${slugOf(name)}.json`);
 }
 
-/** Why a name cannot be used, or `null`. `taken` holds the slugs already saved. */
 export async function nameProblem(name: string, taken: string[]): Promise<string | null> {
   const slug = slugOf(name);
   if (name.trim() === '' || slug === '')
@@ -97,9 +81,7 @@ export async function nameProblem(name: string, taken: string[]): Promise<string
 
 export type ProfileList = { profiles: UserProfile[]; problems: string[] };
 
-/** Every saved profile, by name. A file that does not parse is named, never rewritten. */
 export async function listProfiles(): Promise<ProfileList> {
-  // `exists` is true only for a regular file, so the folder is read and an absent one is empty.
   const names = await readdir(profilesDir()).catch(() => []);
   const files = names.filter((f) => f.endsWith('.json')).sort();
   const profiles: UserProfile[] = [];
@@ -115,14 +97,12 @@ export async function listProfiles(): Promise<ProfileList> {
   return { profiles, problems };
 }
 
-/** One profile by its name or slug, or `null` where none is saved. */
 export async function findProfile(name: string): Promise<UserProfile | null> {
   const path = profilePath(name);
   if (!(await exists(path))) return null;
   return asProfile(await readJson(path), path);
 }
 
-/** A parsed file, checked field by field, so a hand edit that breaks one is named. */
 export function asProfile(parsed: unknown, from: string): UserProfile {
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
     throw new Error(`${contractHome(from)} is not a profile: expected a JSON object`);
@@ -163,7 +143,6 @@ function foldersOf(value: unknown, from: string): string[] {
   return value;
 }
 
-/** The file's text, as `plannedRecord` plans it: sorted answers and folders, so it diffs cleanly. */
 export function profileText(profile: UserProfile): string {
   const body = {
     name: profile.name,
@@ -174,7 +153,6 @@ export function profileText(profile: UserProfile): string {
   return `${JSON.stringify(body, null, 2)}\n`;
 }
 
-/** The profile with these folders added to its record. */
 export function withFolders(profile: UserProfile, folders: string[]): UserProfile {
   return { ...profile, folders: [...profile.folders, ...folders] };
 }

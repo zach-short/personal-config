@@ -6,7 +6,6 @@ import { cleanup, DEFAULT_ANSWERS, tempDir, testContext } from './helpers.ts';
 
 const GUARD = join(import.meta.dir, '..', 'templates', 'hooks', 'commit-guard.sh');
 
-/** No global or system config, so a developer's own `~/.gitconfig` cannot decide the result. */
 const HERMETIC_GIT = { GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
 
 let outside = '';
@@ -36,17 +35,12 @@ async function guard(command: string): Promise<{ code: number; stderr: string }>
 const BLOCKED = 2;
 const ALLOWED = 0;
 
-/**
- * Board row 79, on Zach's answers of 2026-10-04 (option A): the rule's two verbs, `git checkout --`
- * and `git stash`, and the other spellings of the same act. Until then the guard passed every one.
- */
 describe('the commit guard blocks the commands that throw away uncommitted work', () => {
   const blocked: Array<[string, string]> = [
     ['a bare stash', 'git stash'],
     ['a stash that takes untracked files', 'git stash push -u'],
     ['the old spelling of push', 'git stash save wip'],
     ['a stash with only a flag', 'git stash -u'],
-    // `refs/stash` is shared by every worktree, so these reach every session's stash.
     ['popping a stash', 'git stash pop'],
     ['applying a stash', 'git stash apply'],
     ['dropping a stash', 'git stash drop'],
@@ -62,7 +56,6 @@ describe('the commit guard blocks the commands that throw away uncommitted work'
     ['restore of the working tree', 'git restore src'],
     ['restore of both, staged and working tree', 'git restore -W --staged src'],
     ['restore of both, worktree abbreviated', 'git restore --staged --wor src'],
-    // `-s` takes a value, so this is `--source=S`, which writes the working tree.
     ['restore with a source that reads as -S', 'git restore -sS src'],
     ['a hard reset', 'git reset --hard'],
     ['a hard reset, abbreviated', 'git reset --har HEAD~1'],
@@ -72,7 +65,6 @@ describe('the commit guard blocks the commands that throw away uncommitted work'
     ['switch --force', 'git switch --force main'],
     ['after another command', 'ls && git stash'],
     ['inside a shell wrapper', 'sh -c "git stash pop"'],
-    // The shell rewrites these after the guard has read them.
     ['a brace group the shell expands to -f', 'git checkout {-f,main}'],
     ['a word the shell substitutes', 'git checkout $X'],
     ['words added by xargs', 'echo -f | xargs git checkout main'],
@@ -91,7 +83,6 @@ describe('the commit guard lets through what loses no work', () => {
     ['showing a stash', 'git stash show -p'],
     ['checkout of a branch', 'git checkout main'],
     ['creating a branch', 'git checkout -b feature/x'],
-    // `-b` takes a value, so `f` is the branch name here, not `-f`.
     ['creating a branch named f', 'git checkout -bf x'],
     ['checkout of the previous branch', 'git checkout @{-1}'],
     ['switch to a branch', 'git switch main'],
@@ -100,7 +91,6 @@ describe('the commit guard lets through what loses no work', () => {
     ['unstaging, short flag', 'git restore -S src'],
     ['a bare reset, which unstages', 'git reset'],
     ['a soft reset to a reflog entry', 'git reset --soft HEAD@{1}'],
-    // The delete guard's decision, not this one's (DESIGN.md §10.6 of setup-tracks).
     ['git clean, on purpose', 'git clean -f'],
     ['a grep for the phrase', 'grep "git stash" PASSOFF.md'],
   ];
@@ -126,17 +116,12 @@ describe('the message gives the remedy, not the commit ritual', () => {
   });
 });
 
-/**
- * Answer 4 of 2026-10-04: a block under `agent-commits` must explain a rule the agent has read,
- * so both commit policies carry the line.
- */
 describe('both commit rules carry the line the guard enforces', () => {
   for (const policy of ['print-blocks', 'agent-commits'] as const) {
     test(`commits.md under ${policy}`, async () => {
       const answers: Answers = { ...DEFAULT_ANSWERS, commitPolicy: policy };
       const files = await renderAll(testContext(answers));
       const rule = files.find((f) => f.path.endsWith(join('rules', 'commits.md')));
-      // `PRINT_BLOCKS` has it mid-sentence ("And never …"), `AGENT_COMMITS` as its own paragraph.
       expect(rule?.contents.replace(/\s+/g, ' ').toLowerCase()).toContain(
         'never `git checkout --` or `git stash` to undo an experiment',
       );
@@ -144,10 +129,6 @@ describe('both commit rules carry the line the guard enforces', () => {
   }
 });
 
-/**
- * T7 of the row 79 scope, which the scope took from git's manual: the stash is one ref shared by
- * every worktree. It is why the guard fires in a linked worktree too.
- */
 describe('git shares one stash between worktrees', () => {
   let repo = '';
 

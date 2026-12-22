@@ -1,13 +1,3 @@
-/**
- * `haiku-tier` D1: Light, the opt-in fourth tier below Mechanical. A file of its own rather than
- * lines appended to a suite another lane owns (X1). Three properties, each on and off:
- *
- * - The `model-light` question is asked only when `modelLightEnabled` is `'yes'`, never on the
- *   weight gate alone (unlike `model-deep`/`model-fast`, and unlike `model-light-enabled` itself).
- * - `model-routing.md`'s table grows a fourth row only under the same condition.
- * - Mechanical's row and Light's row do not share the same worked example — the duplication D1
- *   exists to prevent.
- */
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { planRepo } from '../src/commands/setup.ts';
@@ -37,8 +27,6 @@ function gitScan(dir: string): RepoScan {
   return testScan({ kind: 'git', name: 'accounts', path: dir, remoteOwner: 'me' });
 }
 
-/** `config.models` names the tiers, independent of `answers` — `planRepo` and `testContext`
- * both take it explicitly, so a test naming Light's model passes it here, not in `answers`. */
 async function renderFor(
   dir: string,
   answers: Answers,
@@ -96,9 +84,6 @@ describe('the fourth row rides on the opt-in answer', () => {
     const dir = await tempDir('pc-light-');
     try {
       const rule = ruleContents(await renderFor(dir, { ...FULL, modelLightEnabled: 'yes' }));
-      // `testConfig()`'s default names Light `'Light Model'`, the same way the pre-existing
-      // gated-answers tests check for `'Deep Model'`/`'Fast Model'` rather than passing a name
-      // through `answers` — `config.models` is what the renderer reads.
       expect(rule).toContain('| Light | Light Model |');
     } finally {
       await cleanup(dir);

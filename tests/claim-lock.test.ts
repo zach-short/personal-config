@@ -12,7 +12,6 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** A pid that is certainly dead: a child that has already exited. */
 async function deadPid(): Promise<number> {
   const proc = Bun.spawn(['true'], { stdout: 'ignore', stderr: 'ignore' });
   await proc.exited;
@@ -79,7 +78,6 @@ describe('withLock', () => {
       await expect(withLock(path, async () => undefined, { waitMs: 200 })).rejects.toThrow(
         `held by process ${process.pid}`,
       );
-      // The refusal left the holder's file alone.
       expect(await readFile(path, 'utf8')).toContain(String(process.pid));
     } finally {
       await cleanup(dir);
@@ -97,7 +95,6 @@ describe('inFlight', () => {
   });
 });
 
-/** The CLI in a copy of the worked example, as two sessions would run it. */
 async function claimAt(cwd: string, item: string): Promise<{ code: number; out: string }> {
   const proc = Bun.spawn(['bun', 'run', CLI, 'passoff', 'claim', item, '--force'], {
     cwd,
@@ -119,16 +116,7 @@ async function exampleBoard(): Promise<string> {
   return dir;
 }
 
-/**
- * The race the lock exists for. Before it, two claims of one row both printed "Claimed item 1"
- * and two claims of different rows lost one row's status, each in 30 of 30 runs (2026-10-16).
- */
 describe('passoff claim under the lock', () => {
-  /**
-   * The worked example's board carries an adapted stamp, as `buy-in`'s and `felto`'s do. Until
-   * 2026-10-16 the stamp guard read that stamp in the edited contents, kept the board, and the
-   * claim still printed "Claimed": the item file said in flight and the board said open.
-   */
   test('a board with an adapted stamp is written, not silently kept', async () => {
     const dir = await exampleBoard();
     try {

@@ -43,20 +43,10 @@ export async function renderRepoFiles(
   return files.filter((f): f is PlannedFile => f !== null);
 }
 
-/**
- * A seed that becomes the person's record once written (record-overwrite, 2026-10-16). `handoff`,
- * `passoff` and `archive` grow these in place and `fold migrate` changes their shape, so no later
- * `setup` has anything to add by rewriting one.
- */
 const AS_RECORD: PlanOptions = { replace: 'never' };
 
-/**
- * The router still takes a later answer, the commit line above all, but Part 0 fills it in. So
- * it is replaced only while it is what this tool rendered (record-overwrite Q1).
- */
 const AS_ROUTER: PlanOptions = { replace: 'if-unedited' };
 
-/** D6's "shorter router" goes wherever the short standard goes; the two are read together. */
 async function renderRouter(ctx: RenderContext, languages: string[]): Promise<PlannedFile> {
   return isShortTrack(ctx)
     ? renderShortRouter(ctx, languages)
@@ -83,21 +73,12 @@ async function renderFullRouter(ctx: RenderContext, languages: string[]): Promis
   return planned(ctx, join(repoPath, routerFile(ctx)), routerLabel(ctx), body, AS_ROUTER);
 }
 
-/**
- * The router for the short track. It carries no stack, architecture or gate sections — those
- * are what Part 0 fills for a code repo, and this track has no Part 0 — and puts the proof line
- * (D7) where the gate commands would have gone, because that is what "done" checks against here.
- * A code repo on the light track still gets its per-language standard named, since the
- * conventions renderer still writes one for every language it finds.
- */
 async function renderShortRouter(
   ctx: RenderContext,
   languages: string[],
 ): Promise<PlannedFile> {
   const repoPath = ctx.repo?.scan.path ?? '';
   const untracked = ctx.repo?.trackMode === 'untracked';
-  // A folder of non-code work can still carry a `package.json`; the languages the scan found
-  // describe a code standard this track never writes, so neither line is shown for it.
   const code = trackOf(ctx).workKind === 'code' && languages.length > 0;
   const vars = {
     PROJECT_NAME: projectName(ctx),
@@ -116,7 +97,6 @@ async function renderShortRouter(
   return planned(ctx, join(repoPath, routerFile(ctx)), routerLabel(ctx), body, AS_ROUTER);
 }
 
-/** A folder is neither tracked nor untracked (DIAL-11), so its label claims neither. */
 function routerLabel(ctx: RenderContext): string {
   const mode = ctx.repo?.trackMode;
   if (mode === 'untracked') return 'personal router (untracked)';
@@ -133,7 +113,6 @@ function codeStandardNote(ctx: RenderContext, languages: string[]): string {
   ].join('\n');
 }
 
-/** What `CLAUDE.local.md` says about whose rules win, for a short router in a repo not yours. */
 const PRECEDENCE = [
   '## Precedence',
   '',
@@ -147,11 +126,6 @@ const PRECEDENCE = [
   '',
 ].join('\n');
 
-/**
- * The proof line as the router shows it. Empty is a real state — the owner has not written one
- * yet — and it is written as an instruction to the first session rather than left blank, so the
- * gap is a task and not a hole.
- */
 function proofBlock(ctx: RenderContext): string {
   const line = proofLine(ctx);
   if (line) {
@@ -164,11 +138,6 @@ function proofBlock(ctx: RenderContext): string {
   ].join('\n');
 }
 
-/**
- * An optional block that filled with nothing leaves a blank line behind, and two blank lines in a
- * row read as a hole. Only the short track's templates go through this: the full track's output
- * is pinned byte for byte and is never reformatted.
- */
 function tidy(text: string): string {
   return `${text.replaceAll(/\n{3,}/g, '\n\n').replace(/\n+$/, '')}\n`;
 }
@@ -191,17 +160,9 @@ function stackLine(ctx: RenderContext): string {
   return `Detected ${ctx.date}: ${parts.join(' · ')}. <!-- Verify and expand — versions where they matter. -->`;
 }
 
-/**
- * The tier ceiling clause (D3): written only when the repo has a ceiling below Deep AND
- * modelRouting is delegate-or-stop. This clause reminds the session about the cap and where to
- * find the available models configuration.
- */
 function tierCeilingSection(ctx: RenderContext): string | null {
   const ceiling = answer(ctx, 'tierCeiling', 'deep');
   const routing = answer(ctx, 'modelRouting', 'skip');
-  // `null`, not `''`: the token sits on a line of its own, and an empty string leaves that line
-  // behind as an extra blank one. Deep is "exactly today's behavior" (tier-ceiling DESIGN.md), so
-  // an uncapped router must be byte-for-byte the router from before this token existed.
   if (ceiling === 'deep' || routing !== 'delegate-or-stop') return null;
 
   const tierName =
@@ -216,10 +177,6 @@ function tierCeilingSection(ctx: RenderContext): string | null {
   ].join('\n');
 }
 
-/**
- * Work kept out of git has no commit rule to restate (setup-tracks `DESIGN.md` §3.1, row 2) —
- * and neither has a plain folder, whatever the person answered about their repos (item 54).
- */
 function commitRule(ctx: RenderContext): string {
   return targetUsesGit(ctx) ? commitRuleLine(ctx.answers) : '';
 }
@@ -229,19 +186,6 @@ function commitLine(ctx: RenderContext): string {
   return line ? `- ${line}` : '';
 }
 
-/**
- * What the agent must not read or copy, beside the commit line under `## Never do this` (D23).
- * An empty answer is a complete one and renders nothing — not "none named", which would be a
- * line claiming the question was considered where it may simply have been skipped. `tidy`
- * closes the blank line an empty token leaves behind.
- *
- * A rule is not a guard, and this is the boundary where that matters most: a `grep -r` reads
- * the material before any rule is consulted. What makes it worth writing is that the router is
- * read before the folder is touched. The enforcement this could grow into —
- * `permissions.deny` on a `Read` pattern in the project's own settings — is reserved and
- * deliberately not built (§10.6): it is a second write target with its own merge, preview and
- * undo, and the question has to exist before that is worth wiring.
- */
 function offLimitsLine(ctx: RenderContext): string {
   const named = offLimits(ctx);
   return named ? `- Never read, copy or quote from \`${named}\`.` : '';
@@ -273,20 +217,10 @@ function workRecordLines(ctx: RenderContext): string {
   ].join('\n');
 }
 
-/**
- * The items folder (per-item-board \`DESIGN.md\` D7): the one this repo already keeps, else the
- * board's stem lowercased. Read from the scan rather than the answers, because an adopted board
- * name or an \`itemsDir\` override is a fact about the repo, not something a person is asked.
- */
 function itemsDir(ctx: RenderContext): string {
   return ctx.repo?.scan.itemsDoc ?? itemsDirFor(boardFile(ctx));
 }
 
-/**
- * Whether this run starts the board, and so its first item file. Only where neither a board nor
- * an items folder exists yet: a folder on disk is what makes a repo 2.0.0 (D12), so a 1.x repo
- * that re-runs \`setup\` must not gain one, and a migrated repo already has its own.
- */
 function startsBoard(ctx: RenderContext): boolean {
   const scan = ctx.repo?.scan;
   return hasBoard(ctx) && !scan?.boardDoc && !scan?.itemsDoc;
@@ -310,7 +244,6 @@ async function renderWorkRecord(ctx: RenderContext): Promise<PlannedFile[]> {
   return workRecordShape(ctx) === 'folders' ? renderFolders(ctx) : renderLedgerAndBoard(ctx);
 }
 
-/** D9: the board is written on the full track only; the ledger on both. */
 async function renderLedgerAndBoard(ctx: RenderContext): Promise<PlannedFile[]> {
   const repoPath = ctx.repo?.scan.path ?? '';
   const vars = {
@@ -350,11 +283,6 @@ async function renderLedgerAndBoard(ctx: RenderContext): Promise<PlannedFile[]> 
   ];
 }
 
-/**
- * Standard 2.2.0: in a folder no commit will ever exist, so `DONE` is final and `fold` moves it
- * (`isFoldable`). Keyed on the target's kind, never on the person's `usesGit`, because `fold`
- * reads the filesystem: a repo whose owner answered `no` still has a `.git`, and there `DONE` stays.
- */
 function noGitFold(ctx: RenderContext): string {
   if (ctx.repo?.scan.kind !== 'folder') return '';
   return [
@@ -382,16 +310,6 @@ async function renderFirstItem(
   );
 }
 
-/**
- * The short track's ledger. Same shape as the full one — orientation, standing sections, the
- * record the same `doctor` rules read — but its facts table asks what proves work sound here
- * rather than for build, test, lint and typecheck commands, and it names no code standard,
- * because on this track there may be none.
- *
- * With a board it is the 2.0.0 ledger: a one-line log, the work itself in item files (D3). The
- * light track writes no board and so no item files, and D3 moves a step's record into an item
- * file, so a light ledger keeps its numbered step log: there is nowhere else for the record.
- */
 async function renderShortLedger(ctx: RenderContext): Promise<PlannedFile> {
   const repoPath = ctx.repo?.scan.path ?? '';
   const vars = {
@@ -428,8 +346,6 @@ async function renderFolders(ctx: RenderContext): Promise<PlannedFile[]> {
     ARCHIVE_HOME: ctx.repo?.archiveHome || 'the archive',
     STANDARD_PATH: standardPath(ctx),
   });
-  // A record once written, like the ledger (record-overwrite): a person grows it with a list of
-  // the open efforts, and a re-run put the 24-line template back over a 39-line one (2026-10-16).
   return [
     planned(
       ctx,
@@ -507,46 +423,27 @@ function renderRepoConfig(ctx: RenderContext): PlannedFile {
   );
 }
 
-/**
- * Untracked mode writes to `.git/info/exclude` rather than `.gitignore`: the repo is not the
- * user's, and adding personal filenames to a tracked ignore file is an edit to someone else's
- * repo. Tracked mode only needs `.personal-config.json` kept out.
- *
- * A folder gets neither (DIAL-11): there is no `.git` to write into, and `writeText` creates
- * parent directories, so planning the exclude file would have *created* a `.git/` inside a
- * directory that was never a repository (found 2026-09-17, `tests/folder-render.test.ts`). Nor
- * does a person who keeps no work in git — nothing of theirs is git's to see.
- */
 function renderIgnore(ctx: RenderContext): PlannedFile | null {
   const repo = ctx.repo;
   if (!repo) return null;
   if (repo.trackMode === 'n/a' || !trackOf(ctx).usesGit) return null;
 
-  // Only names this run actually plans: the short track writes no Part 0 prompt and, when light,
-  // no board, and an ignore line for a file that is never written is a claim about a file.
   const personal = [
     '.personal-config.json',
     ...(isShortTrack(ctx) ? [] : ['PART0-PROMPT.md']),
-    // shared-skills-track D3, BD-2: generated from the person's answers, so kept out in both
-    // modes, beside `.personal-config.json`.
     ...targetSkillIgnores(ctx),
   ];
   const untracked = [
     ledgerFile(ctx),
-    // The items folder with a trailing slash, so the line matches the folder and not a file.
     ...(hasBoard(ctx) ? [boardFile(ctx), `${itemsDir(ctx)}/`] : []),
     'CLAUDE.local.md',
     'AGENT-PRACTICES.local.md',
   ];
-  // Add tier ceiling's settings.local.json if the repo has a ceiling below Deep (F4).
   const ceiling = answer(ctx, 'tierCeiling', 'deep');
   if (ceiling !== 'deep') {
     untracked.push('.claude/settings.local.json');
   }
   const names = repo.trackMode === 'tracked' ? personal : [...personal, ...untracked];
-  // Anchored to the repo root. A bare `HANDOFF.md` matches at every depth, so it would also
-  // hide a `docs/HANDOFF.md` or an `examples/HANDOFF.md` the repo legitimately ships — and on
-  // a case-insensitive filesystem it hides `handoff.md` too. Observed 2026-09-15.
   const lines = names.map((name) => `/${name}`);
 
   const target =
@@ -560,16 +457,6 @@ function renderIgnore(ctx: RenderContext): PlannedFile | null {
   });
 }
 
-/**
- * Part 0 is the long standard's adaptation protocol, and the short standard has none: nothing in
- * it is left for a later session to fill, so there is no prompt to hand over and no 40–80k
- * session to spend on it (D6). The short track's first-session instructions live in the
- * standard itself.
- *
- * `written` is everything else this context plans. The prompt lists the files among them that
- * land in the repo, so it takes them as an argument rather than re-deriving them: the list is
- * then the plan itself and cannot drift from it.
- */
 export async function renderPart0(
   ctx: RenderContext,
   written: PlannedFile[],
@@ -604,12 +491,6 @@ export async function renderPart0(
   );
 }
 
-/**
- * The repo's share of the plan, one line per file: its path from the repo root, padded to one
- * column, then its preview label. Files outside the root — `~/.claude`, the saved answers, an
- * archive home elsewhere — are not the Part 0 session's to recreate. Neither are `append-lines`
- * targets: an ignore file gains lines this run did not author the rest of.
- */
 function writtenFiles(root: string, written: PlannedFile[]): string {
   const rows = written
     .filter((file) => file.strategy !== 'append-lines')
@@ -633,10 +514,7 @@ function discoverySummary(ctx: RenderContext): string {
     `- CI: ${scan.hasCi ? '`.github/workflows` exists — take the gates from it' : 'no `.github/workflows` — take the gates from the toolchain'}.`,
     `- Migrations: ${scan.migrations.join(', ') || 'none found — confirm with a grep before recording the absence'}.`,
     `- Existing docs: ${scan.existingDocs.join(', ') || 'none'}.`,
-    // `git worktree list` includes the checkout being set up, so a count of 1 means none extra.
     `- Extra worktrees beyond this checkout: ${Math.max(scan.worktrees - 1, 0)}.`,
-    // D7 on the full track: the owner's own test of soundness rides beside the gates rather
-    // than replacing them. Absent when empty, so a run that never answered it renders as before.
     ...(line
       ? [
           `- The owner's proof line — what proves work here is sound: "${line}". Put it in the router's Commands section beside the gates.`,

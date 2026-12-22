@@ -2,17 +2,6 @@ import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { cleanup, tempDir } from './helpers.ts';
 
-/**
- * One repo every item reader is tested against (per-item-board `PLAN.md` BD-3). D11's promise is
- * that `passoff next`, `board-status` and `unfolded` agree on every item, and the only proof of
- * that is the same board, folder and archive read by all of them. It lives here and not under
- * `tests/fixtures/`, which is generated and ignored.
- *
- * The numbers are chosen to trip a prefix match: `1`, `1.5`, `10` and `15` all start with `1`.
- * Item 10 has a board section and no file, which is the 1.x fallback (D12); item 15 has both, and
- * the file must win. Item 7 is closed: its file is in the archive's items folder only.
- */
-
 export const FIXTURE_BOARD = `# Board
 
 | # | Task | Status | Model | Lane | Waits on | Files it owns |
@@ -32,7 +21,6 @@ The section a 1.x board keeps under its table.
 The section that was left behind when the file was written.
 `;
 
-/** Each live item file's name and text, keyed by item number. */
 export const FIXTURE_ITEMS: Record<string, { name: string; text: string }> = {
   '1': {
     name: '1-write-the-first-thing.md',
@@ -54,26 +42,13 @@ export const FIXTURE_ARCHIVED_ITEM = {
 };
 
 export type ItemRepo = {
-  /** The repo root: board, config and `passoff/`. */
   dir: string;
-  /** The live items folder. */
   itemsDir: string;
-  /** The archive home the repo's config names. */
   archive: string;
-  /** The archive's items folder, where closed item files go (D6). */
   archiveItems: string;
-  /** Removes the repo and its archive together. */
   done: () => Promise<void>;
 };
 
-/**
- * Repo and archive under one temp parent, so one cleanup removes both.
- *
- * `git` gives the repo an empty `.git` folder, which is what `insideGit` looks for, so a `DONE`
- * item stays live as it does in a repo (standard 2.2.0). It is not a repository git can read, so
- * `board-status` still reads a `COMMITTED` hash as "cannot verify". Without it the root is a
- * folder with no git, where `DONE` is final and folds.
- */
 export async function makeItemRepo({ git = true }: { git?: boolean } = {}): Promise<ItemRepo> {
   const parent = await tempDir('pc-items-');
   const dir = join(parent, 'repo');

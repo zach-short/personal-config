@@ -24,7 +24,6 @@ describe('DIAL-6 disambiguation — no scheme, no slash, no dot, 8 of [a-z0-9]',
   });
 
   test('anything that is not exactly the id shape is a path', () => {
-    // The near-misses are the whole reason the shape had to be pinned before the resolver.
     for (const value of ['a1b2c3d', 'a1b2c3d4e', 'A1B2C3D4', 'a1b2-c3d', 'profile']) {
       expect(classifySource(value)).toBe('path');
     }
@@ -133,8 +132,6 @@ describe('--from reads a profile over https', () => {
   });
 
   test('the IPv6 loopback literal gets past the check and is requested', async () => {
-    // Nothing is listening, so reaching the network error is itself the proof: a refusal is
-    // thrown before any request is sent, and this one got as far as being refused out there.
     const server = Bun.serve({ port: 0, fetch: () => new Response('no', { status: 404 }) });
     const { port } = server;
     await server.stop(true);

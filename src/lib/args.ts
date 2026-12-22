@@ -25,10 +25,6 @@ export const COMMANDS = [
 
 type Command = (typeof COMMANDS)[number];
 
-/**
- * One definition, read by both the parser and the validator, so the set of flags `checkUsage`
- * judges cannot drift from the set `parseCli` accepts.
- */
 const OPTIONS = {
   profile: { type: 'string' },
   yes: { type: 'boolean', default: false },
@@ -45,7 +41,6 @@ const OPTIONS = {
   json: { type: 'boolean', default: false },
   help: { type: 'boolean', default: false },
   version: { type: 'boolean', default: false },
-  // `--v` and `-v` are what a person types first; both mean `--version`.
   v: { type: 'boolean', short: 'v', default: false },
 } as const;
 
@@ -80,12 +75,6 @@ export function parseCli(argv: string[]): Cli {
   };
 }
 
-/**
- * Whether this argv is usable — a message to print, or `null` to proceed. Kept apart from
- * `parseCli` so that function keeps the one total signature every command and test already
- * builds on. `parseArgs` runs here too; it costs microseconds once per process, and it is what
- * lets `cli.ts` call `parseCli` afterwards knowing it cannot throw.
- */
 export function checkUsage(argv: string[]): string | null {
   let positionals: string[];
   try {
@@ -105,12 +94,6 @@ export function checkUsage(argv: string[]): string | null {
   return commandProblem(first);
 }
 
-/**
- * `--keep` is parsed as a string because `parseArgs` has no integer type, so the one thing it
- * cannot catch is the one mistake worth catching: `--keep all` would otherwise fall through to
- * the default and quietly fold fifty steps the person meant to keep. `--log-days` has the same
- * hazard in the same command: `--log-days ninety` falling back to 90 would look like it worked.
- */
 function keepProblem(argv: string[], flag: 'keep' | 'log-days', unit: string): string | null {
   const raw = parseArgs({ args: argv, allowPositionals: true, options: OPTIONS }).values[flag];
   if (raw === undefined || keepValue(raw) !== null) return null;
@@ -127,13 +110,6 @@ function keepValue(raw: string | undefined): number | null {
   return Number.isInteger(value) && value >= 0 ? value : null;
 }
 
-/**
- * `parseArgs` throws for an unknown flag and for one missing its value, and its text names both
- * precisely — "Unknown option '--dryrun'", "Option '--profile <value>' argument missing". What it
- * then appends is advice about `--` that fits no mistake a person makes here, so only the first
- * sentence is kept and `--help` replaces the rest. Letting the throw escape printed a TypeError
- * with source frames and install paths at the first flag a stranger mistyped.
- */
 function optionProblem(error: unknown): string {
   const text = error instanceof Error ? error.message : '';
   const detail = text.split('. ')[0] ?? '';
@@ -144,11 +120,6 @@ function optionProblem(error: unknown): string {
   ].join('\n');
 }
 
-/**
- * Every command is listed rather than guessed at, because there are nine of them and a list
- * cannot be wrong where a suggestion can. `help` and `version` are left out to match the help
- * text, which presents them as flags.
- */
 function commandProblem(token: string): string {
   const runnable = COMMANDS.filter((name) => name !== 'help' && name !== 'version');
   return [
@@ -165,11 +136,6 @@ function isCommand(value: string): value is Command {
 
 export type BareRoute = 'help' | 'home';
 
-/**
- * Where `personal-config` with nothing after it goes (bare-command-home D4). A terminal gets the
- * home screen, which itself reads whether `config.json` exists and offers the guided setup when
- * it does not. A pipe or a script gets the help text, as it did before the frame existed.
- */
 export function bareRoute(interactive: boolean): BareRoute {
   return interactive ? 'home' : 'help';
 }

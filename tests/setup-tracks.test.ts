@@ -1,8 +1,3 @@
-/**
- * The track questions (setup-tracks `DESIGN.md` D1, D4, D13, D17) and the two promises they
- * were added under: a stored profile that predates them keeps meaning what it meant, and a
- * person who answers the way everyone answered at 0.2.6 gets the same bytes back.
- */
 import { describe, expect, test } from 'bun:test';
 import { parseCli } from '../src/lib/args.ts';
 import { defaultsPrompter } from '../src/lib/ask.ts';
@@ -22,7 +17,6 @@ import {
   testScan,
 } from './helpers.ts';
 
-/** The four keys a profile written at 0.2.6 cannot carry, because the questions did not exist. */
 const ADDED_KEYS = ['workKind', 'configWeight', 'usesGit', 'outputStyle'] as const;
 
 function youQuestion(id: string): Question {
@@ -34,9 +28,6 @@ function youQuestion(id: string): Question {
 describe('DIAL-7 — a stored profile that predates the track questions', () => {
   test('reads as the behaviour at 0.2.6: code, full, git, check first', async () => {
     const config = await loadConfig(parseCli(['setup']), null);
-    // `profiles/starter.json` is a real profile written before these questions existed, and
-    // deliberately still carries none of their keys — adding them there would move the config
-    // hash of every repo this tool has already configured.
     for (const key of ADDED_KEYS) expect(config.answers[key]).toBeUndefined();
 
     const answers: Answers = { ...config.answers };
@@ -55,13 +46,6 @@ describe('DIAL-7 — a stored profile that predates the track questions', () => 
     });
   });
 
-  /**
-   * The half that cannot be seen from outside. Every one of these questions marks its
-   * behaviour-preserving option `recommended`, so the explicit reading and the fallthrough
-   * agree today — which is the hazard, not the reassurance. Re-marking `recommended` on a
-   * question is a copy change somebody will make one day; it must not silently change what a
-   * profile stored a year earlier means.
-   */
   test('the explicit reading beats the question’s own recommended option', async () => {
     const config = testConfig();
     const workKind = youQuestion('work-kind');
@@ -75,41 +59,16 @@ describe('DIAL-7 — a stored profile that predates the track questions', () => 
 
     expect(flipped.options?.find((o) => o.recommended)?.value).toBe('non-code');
     expect(defaultFor(flipped, {}, config)).toBe('code');
-    // And a stored answer still outranks it: this is a default, not an override.
     expect(defaultFor(flipped, { workKind: 'non-code' }, config)).toBe('non-code');
   });
 
   test('every key the track work added names its reading, and no other key is claimed', () => {
     expect(Object.keys(STORED_PROFILE_DEFAULTS).sort()).toEqual([...ADDED_KEYS].sort());
-    // `proofLine` is a text question: unanswered is the empty string, which is what 0.2.6
-    // rendered, so it is deliberately not in the map.
     expect(STORED_PROFILE_DEFAULTS.proofLine).toBeUndefined();
   });
 });
 
 describe('the no-change promise', () => {
-  /**
-   * §2's first non-scope item: a person who answers the way everyone answers at 0.2.6 gets
-   * byte-identical output. This renders the whole plan twice — once with the 0.2.6 answer set,
-   * once with the same set plus all five new answers at the values a 0.2.6 run implies — and
-   * compares the bytes of every planned file.
-   *
-   * It compares rendered contents rather than a `--dry-run` preview on purpose: the preview
-   * prints paths and labels, so it would stay green against a renderer that changed every line
-   * of every file. The stamp is fixed by `testContext`, which is what isolates the claim from
-   * the config hash.
-   *
-   * **The one file that does change is `.personal-config.json`**, and it has to: it is the
-   * record of the answers, and there are five more answers. Its config hash moves with it,
-   * correctly — a new answer is a new input to the configuration. That does not make `doctor`
-   * report drift against a repo configured at 0.2.6, because `loadConfig` rebuilds the
-   * expectation from that repo's own `.personal-config.json`, the user config and
-   * `profiles/starter.json`, and none of the three carries a track key.
-   *
-   * **`config.json` changes too, since 2026-10-16 (init-command D10).** Its `globalAnswers`
-   * records the `you` answers the global files were rendered from, and four of the five are
-   * `you` answers. Its `answers` half, the one the merge reads, does not move.
-   */
   test('the five new answers change no rendered byte but the answers record', async () => {
     const dir = await tempDir();
     try {
@@ -159,17 +118,6 @@ describe('the no-change promise', () => {
     }
   });
 
-  /**
-   * The same promise, re-proved for D5 — extended here rather than restated in a second file,
-   * because "a 0.2.6 run gets 0.2.6's output" is one claim and every item that widens the
-   * wizard has to answer to it.
-   *
-   * Discovery is the item most able to break it quietly: it now returns plain directories as
-   * well, so a scan that finds only repos must still list exactly what it listed before —
-   * including a scan of fifty, which was fifty rows at 0.2.6 and is not DIAL-10's to cap.
-   * The expected string is written out literally rather than built from `targetList`, which
-   * would only assert that the function agrees with itself.
-   */
   test('a git-only scan lists exactly what it listed at 0.2.6', () => {
     const scans = [
       testScan({ name: 'bun-monorepo', languages: ['typescript'], packageManager: 'bun' }),
@@ -208,9 +156,6 @@ describe('the no-change promise', () => {
       (q) => q.when === undefined || JSON.stringify(q.when).includes('"code"'),
     );
     expect(code.length).toBeGreaterThan(0);
-    // The three new `you` questions and the proof line are asked of everyone, unconditionally:
-    // the axes cannot gate themselves, and "non-code *or* light" is a disjunction `WhenSpec`
-    // deliberately has no form for.
     for (const id of ['work-kind', 'config-weight', 'uses-git', 'output-style']) {
       expect(youQuestion(id).when).toBeUndefined();
     }

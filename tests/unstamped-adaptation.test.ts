@@ -1,11 +1,3 @@
-/**
- * The migration for repos already adapted under §0.8 (stamp-provenance `DESIGN.md` D3): a file
- * carrying §0.7's header and no stamp is reported, and `doctor --fix` gives it an adapted stamp
- * at the standard version its own preamble names — `unknown` where it names none (DIAL-6). H2
- * is the hazard: the header is agent-written prose, so the fixtures below are the two shapes the
- * real adaptations this was scoped against actually open with, reduced to their first lines,
- * plus the boilerplate's own version line.
- */
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { runDoctorOn } from '../src/doctor/index.ts';
@@ -30,7 +22,6 @@ const PLAIN: StampParts = {
   adapted: false,
 };
 
-/** One real shape: the bold closes on the header line, and the version line follows. */
 const CLOSED_BOLD = [
   '# Agent working standard — leaflet',
   '',
@@ -44,7 +35,6 @@ const CLOSED_BOLD = [
   '',
 ].join('\n');
 
-/** The other real shape: the bold closes mid-sentence and the preamble runs on. */
 const RUN_ON = [
   '# Agent working standard — leaflet',
   '',
@@ -57,7 +47,6 @@ const RUN_ON = [
   '',
 ].join('\n');
 
-/** A header with no version anywhere above Part 1; the one below it is not the preamble's. */
 const NO_VERSION = [
   '# Agent working standard — leaflet',
   '',
@@ -163,7 +152,6 @@ describe('the fix', () => {
   });
 });
 
-/** The real bin with its own `$HOME`, the way `doctor-fix.test.ts` runs it. */
 async function run(cwd: string, args: string[]) {
   const home = await tempDir('pc-home-');
   try {
@@ -201,8 +189,6 @@ describe('doctor --fix, end to end', () => {
       expect(readStamp(after)?.standardVersion).toBe('1.0.2');
       expect(after.slice(after.indexOf('\n') + 1)).toBe(CLOSED_BOLD);
 
-      // The fix is only real if the rule stops firing — and what replaces it is D4's advisory:
-      // reported, counted, and not an exit code, because v1.0.2 is behind the installed standard.
       const second = await run(dir, ['doctor', '.']);
       expect(second.code).toBe(0);
       expect(second.stdout).not.toContain('unstamped-adaptation');

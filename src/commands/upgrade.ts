@@ -19,21 +19,11 @@ import { planned, type RenderContext } from '../render/context.ts';
 import { standardVersion } from '../render/standard.ts';
 import { type Behind, renderUpgradePrompt, UPGRADE_PROMPT } from '../render/upgrade-prompt.ts';
 
-/**
- * D3's accepted cost, paid in the output rather than left for a person to discover: this answers
- * for the adapted standard only, and `doctor` answers for everything `setup` wrote.
- */
 const SCOPE_NOTE =
   'This covers the adapted standard only. `personal-config doctor` reports the generated files a `setup` re-run would change.';
 
 type Installed = { version: string; entries: ChangelogEntry[] };
 
-/**
- * `personal-config upgrade [path…]` — what changed in the standard since each target adapted it
- * (upgrade-command `DESIGN.md` D1–D3). Read-only unless `--write`, and even then it writes an
- * ask, never the adapted document. The delta is the changelog this package ships, read from
- * disk: no network call (U16), and no old boilerplate, because none ships (H2).
- */
 export async function runUpgrade(cli: Cli): Promise<number> {
   const roots = cli.paths.length > 0 ? cli.paths.map(expandHome) : [process.cwd()];
   const installed: Installed = {
@@ -78,23 +68,11 @@ async function upgradeOne(cli: Cli, root: string, installed: Installed): Promise
   return Math.max(wrote, verdicts.some(({ verdict }) => isFailure(verdict)) ? 1 : 0);
 }
 
-/**
- * The standard documents this target keeps, found the way `doctor` finds them — by name, and by
- * the names `.personal-config.json` adopted — so the two commands cannot disagree about which
- * file is the standard. A stamp is not proof the tool wrote it (H6), so nothing here asks who
- * did; the version it names is read the same either way.
- */
 async function standardDocs(root: string): Promise<Doc[]> {
   const docs = await collectDocs(root);
   return docs.filter((doc) => doc.kind === 'standard' && !doc.isTemplate);
 }
 
-/**
- * DIAL-5: one line and exit 0, because a target with nothing adapted has nothing to upgrade. Which
- * line depends on why. A copy adapted before the marker existed is adapted and simply invisible —
- * the repos this command was scoped against are both in that state — and telling that person
- * "nothing to compare" without naming `doctor --fix` would leave them where they started.
- */
 function notAdapted(root: string, standards: Doc[]): string {
   const unstamped = standards.find((doc) => unstampedAdaptation.check(doc).length > 0);
   if (unstamped) {
@@ -113,12 +91,6 @@ function report(path: string, verdict: Verdict): void {
   }
 }
 
-/**
- * The file, and an ignore line for it: DIAL-6 puts the prompt on the ignore list, and `doctor`
- * reports a personal file git can still see, so writing one without the other would be a command
- * that leaves a finding in the repo its own checker then reports (H5). Planned only where git
- * does not already ignore the name, and not at all in a folder with no git.
- */
 async function writePrompt(cli: Cli, root: string, behind: Behind[]): Promise<number> {
   const ctx = await promptContext(cli, root);
   const files: PlannedFile[] = [renderUpgradePrompt(ctx, root, behind)];
@@ -161,12 +133,6 @@ async function commitIfConfirmed(cli: Cli, changes: PlannedChange[]): Promise<nu
   return 0;
 }
 
-/**
- * The stamp says what wrote the file and from what, the way every stamp does: this CLI, the
- * installed standard, and the hash of the answers `setup` would load here. The prompt is not
- * rendered from those answers, but the field means the answers in force, and there is one
- * honest value for it.
- */
 async function promptContext(cli: Cli, root: string): Promise<RenderContext> {
   const config = await loadConfig(cli, root);
   const date = today();

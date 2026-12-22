@@ -42,11 +42,6 @@ function rowFindings(doc: Doc, board: Board, row: BoardRow, ceiling: number): Fi
   return [...broken, ...long];
 }
 
-/**
- * The table syntax cannot carry a line break, so a cell whose source holds one leaves its row
- * without the closing pipe, and everything after the break is a second line the table does not
- * read. A row that does not end in `|` is the one trace of it left on the row's own line.
- */
 function brokenRow(row: BoardRow): boolean {
   return !row.text.trimEnd().endsWith('|');
 }

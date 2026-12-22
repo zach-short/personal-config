@@ -10,25 +10,15 @@ import { type HomeView, homeScreen, painter, sizeOf, toneFor } from '../lib/scre
 import type { ConfigLayer } from '../lib/types.ts';
 import { clearScreen, short } from '../lib/ui.ts';
 
-/** What the menu depends on, read once before it is drawn (bare-command-home BD-3). */
 export type HomeFacts = {
-  /** `config.json` is on disk: the machine setup (`global`) has been run. */
   hasConfig: boolean;
   configLoads: boolean;
   hasFolderConfig: boolean;
   hasBoard: boolean;
   hasStandard: boolean;
-  /** How many profiles are saved (`personal-config profile`). */
   profiles: number;
 };
 
-/**
- * One menu row: its words, and the argv it hands to the real command. Quit has none. A row with
- * `children` opens a screen of them instead of running anything, so no screen shows more than a
- * handful of rows (3 to 6) and the long list is a tree a person walks one step at a time. `followedBy`
- * is a second command line run when the first exits 0, for a guided pair such as the machine
- * setup followed by the profiles.
- */
 export type MenuEntry = {
   label: string;
   argv: string[];
@@ -42,18 +32,11 @@ export type HomeState = {
   error: string | null;
 };
 
-/** Runs a command line exactly as typed, so a menu entry adds no logic of its own (D2, D4). */
 export type Runner = (argv: string[]) => Promise<number>;
 
 const QUIT: MenuEntry = { label: 'Quit', argv: [] };
 const BACK: MenuEntry = { label: '← Back', argv: [] };
 
-/**
- * The first screen: a few primary actions chosen by where the person is (a machine with nothing
- * saved, a folder not yet set up, a folder that is), then `Other…` and `Quit`. Everything not
- * primary is one step down under `Other…`, in groups. A config that does not load leaves only the
- * entries that never read it.
- */
 export function homeMenu(facts: HomeFacts): MenuEntry[] {
   const primary = primaryEntries(facts);
   const groups = otherGroups(facts, new Set(primary.map((entry) => entry.label)));
@@ -62,7 +45,6 @@ export function homeMenu(facts: HomeFacts): MenuEntry[] {
   return [...primary, ...other, QUIT];
 }
 
-/** The screen a `children` row opens: its rows, then the way back. */
 export function screenOf(entries: MenuEntry[], depth: number): MenuEntry[] {
   return depth === 0 ? entries : [...entries, BACK];
 }
@@ -85,19 +67,16 @@ const STANDARD_CHANGES: MenuEntry = {
   argv: ['upgrade', '.'],
 };
 
-/** What the machine needs first: the answers that are yours, then the profiles that use them. */
 function setUpMachine(): MenuEntry {
   return { label: 'Set up this machine', argv: ['global'], followedBy: ['profile'] };
 }
 
-/** With a profile saved, a folder is set up from one; before that, from the saved answers. */
 function setUpHere(facts: HomeFacts): MenuEntry {
   return facts.profiles > 0
     ? { label: 'Set up this folder from a profile', argv: ['profile', 'apply'] }
     : { label: 'Set up this folder', argv: ['init', '.'] };
 }
 
-/** The rest, in up to three groups of at most five rows. A group with nothing in it is dropped. */
 function otherGroups(facts: HomeFacts, shown: Set<string>): MenuEntry[] {
   const reads = facts.configLoads;
   const folder: MenuEntry[] = [
@@ -146,7 +125,6 @@ export async function readHome(cwd: string): Promise<HomeState> {
   };
 }
 
-/** Only reads: a file that fails to parse is reported and left byte for byte (D2). */
 async function loadSaved(): Promise<{ layer: ConfigLayer } | { error: string }> {
   try {
     return { layer: await savedUserConfig() };
@@ -170,7 +148,6 @@ async function folderFacts(dir: string): Promise<Omit<HomeFacts, 'configLoads' |
 
 function summaryOf(layer: ConfigLayer): Array<[string, string]> {
   const answers = layer.answers ?? {};
-  // A tier saved as '' is a tier left to the profile, not a model to list.
   const models = Object.values(layer.models ?? {}).filter(
     (id) => typeof id === 'string' && id !== '',
   );
@@ -182,7 +159,6 @@ function summaryOf(layer: ConfigLayer): Array<[string, string]> {
   ];
 }
 
-/** The words around the menu: a machine with nothing saved is welcomed, not told it is set up. */
 function viewOf(state: HomeState, menu: MenuEntry[], cursor: number): HomeView {
   const base: HomeView = {
     configPath: short(configFile()),
@@ -216,11 +192,6 @@ async function choose(state: HomeState, menu: MenuEntry[]): Promise<MenuEntry | 
   return typeof choice === 'number' && !isCancel(choice) ? menu[choice] : undefined;
 }
 
-/**
- * The home screen. It draws, waits for one choice, and then gets out of the way: the screen is
- * cleared and the command runs with its own output and its own exit code (D4, dial 3). A row with
- * children opens a screen of them, and `← Back` returns to the one above.
- */
 export async function runHome(run: Runner): Promise<number> {
   const state = await readHome(process.cwd());
   const trail: MenuEntry[][] = [homeMenu(state.facts)];

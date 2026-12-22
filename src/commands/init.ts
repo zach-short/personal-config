@@ -13,22 +13,11 @@ import type { PlannedChange } from '../lib/write-plan.ts';
 import { askPhase } from '../phases/run.ts';
 import { finish, planEverything, planRepo, priorSource } from './setup.ts';
 
-/** The three `you` answers that belong to the folder rather than the person (D4). */
 const TRACK = ['work-kind', 'config-weight', 'uses-git'];
 const TRACK_KEYS = ['workKind', 'configWeight', 'usesGit'] as const;
 
-/**
- * The `you` answers outside `PERSONAL_ANSWERS` that shape only global files (PLAN §0 F3). They
- * still enter every stamp hash, so `init` takes them from the record `setup` left (D10) or its
- * stamps would differ from `setup`'s for the same folder.
- */
 const RECORDED = ['outputStyle', 'chatStyle', 'writeDoc', 'writeDocCheck'];
 
-/**
- * `personal-config init [path]`: one folder, set up with the person's saved answers, and nothing
- * outside it written (init-command D1, D2). The same `planRepo`, `planEverything` and `finish`
- * as `setup` (D8, BD-8), so a folder set up by either is the same bytes.
- */
 export async function runInit(cli: Cli): Promise<number> {
   const target = resolve(expandHome(cli.paths[0] ?? process.cwd()));
   const refusal = await refusalFor(cli, target);
@@ -61,10 +50,6 @@ export async function runInit(cli: Cli): Promise<number> {
   return 0;
 }
 
-/**
- * Every refusal, before the first question and cheapest first (BD-2). None depends on another,
- * so the order only decides which one a person sees when two apply.
- */
 async function refusalFor(cli: Cli, target: string): Promise<string | null> {
   return (
     ignoredFlag(cli) ??
@@ -76,7 +61,6 @@ async function refusalFor(cli: Cli, target: string): Promise<string | null> {
   );
 }
 
-/** BD-6: flags are global (F6), so `setup`'s two would be accepted here and silently ignored. */
 function ignoredFlag(cli: Cli): string | null {
   const flag = cli.from !== null ? 'from' : cli.projectsDir !== null ? 'projects-dir' : null;
   if (flag === null) return null;
@@ -93,13 +77,11 @@ async function notADirectory(target: string): Promise<string | null> {
   return found?.isDirectory() ? null : `personal-config: ${short(target)} is not a directory.`;
 }
 
-/** DIAL-3, always. The copy is `DESIGN.md` D11's. */
 function homeDirectory(target: string): string | null {
   if (target !== resolve(home())) return null;
   return '`init` does not set up your home directory. Run it inside a project folder.';
 }
 
-/** DIAL-2: two or more git repos one level down is a projects directory, which is `setup`'s. */
 async function projectsDirectory(target: string): Promise<string | null> {
   const entries = await readdir(target, { withFileTypes: true }).catch(() => []);
   const dirs = entries.filter((e) => e.isDirectory() && !e.name.startsWith('.'));
@@ -110,17 +92,11 @@ async function projectsDirectory(target: string): Promise<string | null> {
   return `${path} holds ${n} git repos. \`init\` sets up one project. To set up all of them, run \`personal-config setup --projects-dir ${path}\`.`;
 }
 
-/** D3: without the saved answers there is no record of what is installed for this folder to name. */
 async function noSavedConfig(): Promise<string | null> {
   if (await exists(configFile())) return null;
   return 'No saved answers found. Run `personal-config setup` once to set up your machine, then run `personal-config init` in each project.';
 }
 
-/**
- * BD-3: the folder's own file supplies the per-folder defaults (D5), and the person's answers come
- * from the saved config over it (D4). `loadConfig` puts the folder above the saved config, so an
- * old folder's copy of `commitPolicy` would otherwise beat the person's current one (F4).
- */
 export function initAnswers(config: Config, saved: ConfigLayer): Answers {
   const recorded = saved.globalAnswers ?? {};
   const fromRecord = Object.fromEntries(
@@ -129,10 +105,6 @@ export function initAnswers(config: Config, saved: ConfigLayer): Answers {
   return { ...config.answers, ...personalAnswers(saved.answers ?? {}), ...fromRecord };
 }
 
-/**
- * D6 and D11: said once, never asked, and nothing changes because of it. A `config.json` written
- * before D10 has no record to compare against, and then there is nothing to say.
- */
 function trackNotice(answers: Answers, saved: ConfigLayer): string | null {
   const recorded = saved.globalAnswers;
   if (recorded === undefined) return null;
@@ -142,17 +114,11 @@ function trackNotice(answers: Answers, saved: ConfigLayer): string | null {
   return `This folder is set up as ${folder}; your global rules and skills were set up for ${global}. \`init\` leaves them as they are. Run \`personal-config setup\` to change them.`;
 }
 
-/** An absent answer reads as `trackOf`'s default, so a record missing a key is not a mismatch. */
 function trackName(answers: Answers): string {
   const [kind, weight, git] = TRACK_KEYS.map((key) => answers[key]);
   return [kind ?? 'code', weight ?? 'full', git === 'no' ? 'no git' : 'git'].join(', ');
 }
 
-/**
- * BD-7 and BD-5. `admitsFolder` is not applied, because the person named this folder. A plain
- * folder is owned by definition (`planRepo`), so only a git target needs the login, and only a
- * git target makes the network call for it.
- */
 export async function planTarget(
   target: string,
   answers: Answers,
@@ -165,13 +131,6 @@ export async function planTarget(
   return planRepo(scan, login, answers, config, prompter);
 }
 
-/**
- * BD-1: `renderAll` runs unchanged and the plan keeps only what is inside the target, which drops
- * the global rules, skills, `/write-doc`, hooks, `settings.json` and `config.json` in one rule.
- *
- * The check after it is D2 rather than the filter restated: a target inside `~/.claude` would keep
- * its own files through the filter and still write there, so that is refused outright.
- */
 export function insideOnly(changes: PlannedChange[], target: string): PlannedChange[] {
   const kept = changes.filter((change) => isUnder(change.file.path, target));
   const global = kept.filter(

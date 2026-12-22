@@ -1,10 +1,3 @@
-/**
- * The Part 0 prompt's "Already written, do not recreate" list. From `8947613` (2026-09-15) until
- * board row 70 (2026-09-23) `renderPart0` filled `{{WRITTEN_FILES}}` with the literal
- * `(filled at write time)` and nothing filled it later, so every prompt the tool wrote told the
- * adapting session nothing about which files already existed. No gate saw it: `fill()` only
- * leaves *unknown* tokens behind, and this one was known and filled with a placeholder sentence.
- */
 import { describe, expect, test } from 'bun:test';
 import { join, relative } from 'node:path';
 import type { PlannedFile } from '../src/lib/types.ts';
@@ -23,7 +16,6 @@ function part0(files: PlannedFile[]): string {
   return file.contents;
 }
 
-/** The fenced block under the heading, one entry per line. */
 function listed(prompt: string): string[] {
   const section = prompt.split('## Already written, do not recreate\n\n')[1] ?? '';
   const fence = section.match(/^```\n([\s\S]*?)\n```/);
@@ -55,7 +47,6 @@ describe('the Part 0 prompt lists the files this run writes into the repo', () =
     const lines = listed(part0(await render()));
     expect(lines.some((line) => line.includes('.claude/'))).toBe(false);
     expect(lines.some((line) => line.startsWith('PART0-PROMPT.md'))).toBe(false);
-    // Tracked mode appends to `.gitignore`, which this run did not write.
     expect(lines.some((line) => line.startsWith('.gitignore'))).toBe(false);
   });
 

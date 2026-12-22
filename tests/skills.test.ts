@@ -1,13 +1,3 @@
-/**
- * Item 51. `DESIGN.md` D9 ratified `/handoff` and `/close-out` as "the two that survive without
- * gates or commits" (DIAL-6). Half of that was wrong, and item 44 found it by reading rather than
- * assuming: both skills were written for a reader with a board, a code map, gate commands and a
- * commit to land the record in, and a light non-code setup installs exactly these two.
- *
- * Every case below is the same test — render the skill for a shape, and assert that no sentence
- * which is false for that shape survived. The positive assertions are there because a renderer
- * that emitted an empty token would pass every negative one.
- */
 import { describe, expect, test } from 'bun:test';
 import { leftoverTokens } from '../src/lib/template.ts';
 import type { Answers, PlannedFile, RepoPlan, WorkProfile } from '../src/lib/types.ts';
@@ -45,7 +35,6 @@ function skill(files: PlannedFile[], name: string): string {
   return files.find((f) => f.path.endsWith(`${name}/SKILL.md`))?.contents ?? '';
 }
 
-/** Read once per case so a missing file fails as an empty string rather than a thrown error. */
 async function both(shape: Shape, workProfile: WorkProfile = 'ledger'): Promise<string> {
   const files = await render(shape, workProfile);
   return `${skill(files, 'close-out')}\n${skill(files, 'handoff')}`;
@@ -124,11 +113,6 @@ describe('the shapes whose prose this row does not change', () => {
       expect(text, phrase).toContain(phrase);
   });
 
-  /**
-   * The project-folder profile is the one reader the runtime-pass block was ever true for. It has
-   * no ledger at all (`src/render/repo.ts:184`), which is why the step bullet is not rendered for
-   * it and was not simply reworded.
-   */
   test('a project-folder target keeps the phase header, the runtime block and three blocks', async () => {
     const text = await both(CODE_FULL_GIT, 'folders');
     expect(text).toContain('Post three blocks in the chat');
@@ -139,12 +123,6 @@ describe('the shapes whose prose this row does not change', () => {
   });
 });
 
-/**
- * Per-item-board Phase 6. Where a board is written beside a ledger, the record is the item file's
- * close-out and one log line, and `DONE` carries a date (D2 to D4, D13). The light track writes no
- * board and keeps its step log (D3 As built). A skill is installed once per machine, so the 2.0.0
- * text also tells a 1.x board where its step goes (D12).
- */
 describe('standard 2.0.0: the record is the item file and a log line', () => {
   const FIRST_PERSON_STEP = '**One new step at the next free number**';
 
@@ -196,7 +174,6 @@ describe('standard 2.0.0: the record is the item file and a log line', () => {
     expect(await both(CODE_FULL_NO_GIT)).not.toContain("`DONE` item's file stays");
   });
 
-  /** Standard 2.2.0: the hash is unknowable before the owner commits, so `DONE` comes first. */
   test('in git the row is DONE before the hand-back blocks, and COMMITTED once git has the commit', async () => {
     const text = (await both(CODE_FULL_GIT)).replace(/\s+/g, ' ');
     expect(text).toContain('now, before the hand-back blocks');
@@ -266,10 +243,6 @@ describe('every shape renders a complete document', () => {
   });
 });
 
-/**
- * Subagent worktrees outlived their runs and filled the disk (owner, 2026-10-15). `/close-out`
- * removes the ones its session made, by git's own non-forced checks, and only where git is used.
- */
 describe('close-out removes the worktrees its session made', () => {
   test('passes: a git target gets the step, with no forced removal and no merge', async () => {
     const text = skill(await render(CODE_FULL_GIT), 'close-out');
@@ -282,7 +255,6 @@ describe('close-out removes the worktrees its session made', () => {
       expect(text, phrase).not.toContain(phrase);
   });
 
-  /** Autonomous-autopilot Phase 1 (design 4.1, 4.3): the land step put the close-out on the base. */
   const LANDED = [
     'The merge happened in the land step; this step only removes.',
     "Fold an item only once its close-out is on the base, so this item's file waits for the next close-out or for `/clean-up`.",
@@ -316,7 +288,6 @@ describe('close-out removes the worktrees its session made', () => {
     for (const phrase of OWNERS) expect(text, phrase).toContain(phrase);
   });
 
-  /** Design D6 As built, 2026-10-16: folders have no land step, so the worktree step lands. */
   test('passes: on project folders agent-pushes names no land step and no owner commit', async () => {
     const text = await closeOut('agent-pushes', 'folders');
     for (const phrase of [...LANDED, ...OWNERS]) expect(text, phrase).not.toContain(phrase);

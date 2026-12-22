@@ -7,7 +7,6 @@ import { cleanup, tempDir } from './helpers.ts';
 
 const CLI = join(repoRoot(), 'src', 'cli.ts');
 
-/** The three heading spellings observed in the shipped standard and two adapted copies. */
 const HEADINGS = [
   '## The fresh-checkout recipe — worktree, clone or CI',
   '## The fresh-checkout recipe — worktree or clone',

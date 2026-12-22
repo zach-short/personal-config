@@ -14,12 +14,6 @@ import {
   makeItemRepo,
 } from './item-fixture.ts';
 
-/**
- * Per-item-board `DESIGN.md` D11: `passoff next`, `board-status` and `unfolded` read one item
- * through one module, and the proof is the BD-3 fixture read by all three. Each step below moves
- * one item and asks every reader about it.
- */
-
 const CLI = join(repoRoot(), 'src', 'cli.ts');
 
 async function run(cwd: string, args: string[]) {
@@ -38,7 +32,6 @@ async function run(cwd: string, args: string[]) {
   }
 }
 
-/** What `board-status` and `unfolded` say about the board, as `doctor` builds them for this root. */
 async function boardFindings(repo: ItemRepo): Promise<string[]> {
   const report = await runDoctorOn(repo.dir, {
     standardVersion: '1.0.0',
@@ -49,7 +42,6 @@ async function boardFindings(repo: ItemRepo): Promise<string[]> {
     .map((f) => `${f.rule}: ${f.message}`);
 }
 
-/** Rewrites item 7's status cell on the fixture's board. */
 async function setSeven(repo: ItemRepo, status: string): Promise<void> {
   const path = join(repo.dir, 'PASSOFF.md');
   const board = await readFile(path, 'utf8');
@@ -71,7 +63,6 @@ describe('D11 — every reader agrees on every item of the BD-3 fixture', () => 
       const next = await run(repo.dir, ['passoff', 'next']);
       expect(next.code).toBe(0);
       expect(next.stdout).toContain('item 1 — Write the first thing');
-      // The path's tail only: macOS reports the temp directory under `/private`.
       expect(next.stdout).toContain(`passoff/${FIXTURE_ITEMS['1']?.name}:`);
       expect(next.stdout).toContain('The first item file.');
       expect(next.stdout).not.toContain('The item between 1 and 2.');
@@ -95,7 +86,6 @@ describe('D11 — every reader agrees on every item of the BD-3 fixture', () => 
     });
   });
 
-  /** §2.3: the file is the only way to rebuild the work until the owner's commit exists. */
   test('item 7 still DONE and its file back in the live folder: nothing to fold yet', async () => {
     await withRepo(async (repo) => {
       await rename(
@@ -126,7 +116,6 @@ describe('D11 — every reader agrees on every item of the BD-3 fixture', () => 
         const next = await run(repo.dir, ['passoff', 'next']);
         expect(next.stdout).toContain(`item ${number} — `);
         expect(next.stdout).toContain(text);
-        // 1 and 1.5 both own `src/a.ts`, so every claim after the first is a collision (§2.1).
         expect((await run(repo.dir, ['passoff', 'claim', number, '--force'])).code).toBe(0);
       }
       expect((await run(repo.dir, ['passoff', 'next'])).stdout).toContain('No `OPEN` item');

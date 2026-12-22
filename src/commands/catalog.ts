@@ -2,10 +2,6 @@ import { buildCatalog, catalogPath, serializeCatalog } from '../lib/catalog.ts';
 import { writeText } from '../lib/disk.ts';
 import { say, short } from '../lib/ui.ts';
 
-/**
- * Writes `catalog.json`. Unlike `setup`, this one writes outside the plan/preview/undo path on
- * purpose: the target is a tracked file in this repo, so git is already the preview and the undo.
- */
 export async function runCatalog(): Promise<number> {
   const catalog = await buildCatalog();
   const path = catalogPath();

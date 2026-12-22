@@ -5,12 +5,6 @@ import { PASSOFF_JSON_SCHEMA } from '../src/commands/passoff.ts';
 import { repoRoot } from '../src/lib/paths.ts';
 import { cleanup, tempDir } from './helpers.ts';
 
-/**
- * Row 123: `passoff next --json` and `passoff show <n> --json`. The JSON is for the banner hook
- * and wk, which today parse the board themselves, so every test here holds it to the text output
- * from the same run: a field that drifts from what a person reads is the bug this row removes.
- */
-
 const CLI = join(repoRoot(), 'src', 'cli.ts');
 
 const HEADER = '| # | Task | Status | Model | Lane | Waits on | Files it owns |';
@@ -18,7 +12,6 @@ const RULE = '|---|------|--------|-------|------|----------|---------------|';
 const DONE_ROW = '| 1 | Scaffold it | `DONE - 2026-09-14` | Default | A | — | — |';
 const OPEN_ROW =
   '| 2 | Build the `importer` | `OPEN` | Deep | A | — (item 1 done) | `src/import.ts` |';
-/** The tail is a `board-status` finding, and the row is still somebody's running item. */
 const TAILED_ROW =
   '| 3 | Rewrite the parser | `IN FLIGHT 2026-10-16: GATE 2 passed` | Default | B | — | `src/import.ts`, `src/cli.ts` |';
 const BARE_ROW = '| 4 | Write the docs | `OPEN` | Mechanical | C | item 2 | `docs/` |';
@@ -42,7 +35,6 @@ function board(rows: string[], sections: string[] = SECTION): string {
   return ['# PASSOFF', '', HEADER, RULE, ...rows, '', '---', '', ...sections, ''].join('\n');
 }
 
-/** `realpath`, because the command names files from `process.cwd()`, which macOS resolves. */
 async function repoWith(text: string): Promise<string> {
   const dir = await realpath(await tempDir('pc-passoff-json-'));
   await mkdir(join(dir, '.git'), { recursive: true });
@@ -77,14 +69,12 @@ async function run(cwd: string, args: string[]): Promise<Ran> {
   }
 }
 
-/** The whole of stdout is one JSON document, or this throws: nothing else may be printed there. */
 async function json(cwd: string, args: string[]): Promise<Record<string, unknown>> {
   const { code, stdout } = await run(cwd, [...args, '--json']);
   expect(code).toBe(0);
   return JSON.parse(stdout);
 }
 
-/** The lines the text output prints for a row, rebuilt from the JSON alone. */
 function textFrom(row: Record<string, unknown>): string[] {
   const or = (value: unknown) => (value === '' ? '—' : String(value));
   return [
@@ -237,7 +227,6 @@ describe('passoff next --json on a 2.0.0 repo with item files', () => {
     expect(stdout).toContain(`A new item takes number ${next.nextFree}:`);
   });
 
-  /** The text warns beside the number; a reader of the JSON would get the number alone. */
   test('nextFree is null when the archive cannot be read, and the warning goes to stderr', async () => {
     await writeConfig(dir, {});
     try {

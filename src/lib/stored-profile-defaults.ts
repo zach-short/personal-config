@@ -32,7 +32,6 @@ export const STORED_PROFILE_DEFAULTS: Record<string, AnswerValue> = {
   outputStyle: 'check-first',
 };
 
-/** The explicit reading of a key, or `null` where the question has none and the options decide. */
 export function storedProfileDefault(configKey: string): AnswerValue | null {
   return STORED_PROFILE_DEFAULTS[configKey] ?? null;
 }

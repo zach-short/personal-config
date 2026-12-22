@@ -10,25 +10,16 @@ import { stampLine } from '../src/lib/stamp.ts';
 import { cleanup, tempDir } from './helpers.ts';
 import { FIXTURE_BOARD, FIXTURE_ITEMS, makeItemRepo } from './item-fixture.ts';
 
-/**
- * The fold on a migrated repo (per-item-board `DESIGN.md` D6, D14, D16, D4): a `COMMITTED` item's
- * file and row move to the archive, and old log lines move to the archive's log. The hazard is a live
- * file deleted whose bytes are not in the archive, or a removal `undo` cannot restore, and no
- * gate sees either in an untracked folder. So every end-to-end case below reads bytes.
- */
-
 const CLI = join(repoRoot(), 'src', 'cli.ts');
 const SPAWN_TIMEOUT = 30_000;
 
 const ITEM_1 = FIXTURE_ITEMS['1'] ?? { name: '', text: '' };
 
-/** The BD-3 board with item 1 closed: its file is live, so the fold has one item to move. */
 const CLOSED_BOARD = FIXTURE_BOARD.replace(
   '| 1 | Write the first thing | `OPEN` |',
   '| 1 | Write the first thing | `COMMITTED, 2026-10-14, a1b2c3d` |',
 );
 
-/** The same item built and recorded, and not yet in a commit (§2.3). */
 const UNCOMMITTED_BOARD = CLOSED_BOARD.replace(
   '`COMMITTED, 2026-10-14, a1b2c3d`',
   '`DONE, 2026-10-14`',
@@ -88,7 +79,6 @@ describe('withoutRows', () => {
   });
 });
 
-/** Spawns the real CLI, with `$HOME` (where backups live) in a temp directory. */
 async function run(cwd: string, args: string[], home: string) {
   const proc = Bun.spawn(['bun', 'run', CLI, ...args], {
     cwd,
@@ -105,7 +95,6 @@ async function run(cwd: string, args: string[], home: string) {
   return { code, stdout };
 }
 
-/** Every file in a folder, name to bytes, so two snapshots compare as one value. */
 async function snapshot(dir: string): Promise<Record<string, string>> {
   const names = (await readdir(dir)).sort();
   const pairs = await Promise.all(
@@ -277,7 +266,6 @@ describe('what the board fold refuses', () => {
       const repo = await closedRepo();
       try {
         const live = join(repo.itemsDir, ITEM_1.name);
-        // `caf\xe9`: 0xE9 alone is not UTF-8, so a decoded copy of it is EF BF BD.
         const bytes = Buffer.concat([
           Buffer.from('# 1. Write the first thing\n\ncaf'),
           Buffer.from([0xe9]),

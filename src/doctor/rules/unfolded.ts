@@ -43,7 +43,6 @@ export function unfoldedRule(context: ItemContext, on: string = today()) {
   };
 }
 
-/** How every repo was read before item files, and how a 1.x one still is (D12). */
 export const unfolded = unfoldedRule(UNMIGRATED);
 
 function foldFindings(doc: Doc, git: boolean): Finding[] {
@@ -53,11 +52,6 @@ function foldFindings(doc: Doc, git: boolean): Finding[] {
   return lines < THRESHOLD ? [] : [finding(doc, firstLine(fold), message(doc, fold, lines))];
 }
 
-/**
- * One finding per document, as for the 1.x fold, but with no threshold: a live `COMMITTED` file costs
- * nothing until a session lists the folder, and it is one move to fix, so the finding is cheap
- * (DIAL-8). A log line is the same: it is one line, and ninety days is the dial.
- */
 function itemFindings(doc: Doc, context: ItemContext, on: string): Finding[] {
   if (doc.kind === 'board') return closedFilesLive(doc, context.git);
   if (context.ledgerFrozenAt === null) return [];
@@ -91,17 +85,6 @@ function closedFilesLive(doc: Doc, git: boolean): Finding[] {
   ];
 }
 
-/**
- * One finding per document rather than one per item, and only past a threshold.
- *
- * A rule that fired on the first closed prompt would be wrong about how people work: the item
- * that just landed is usually the context for the one that follows it, and a session should be
- * able to close two or three before anything asks it to tidy up. A rule that fired 55 times on
- * one board would be noise nobody reads, which is the same as not firing.
- *
- * 400 lines is roughly 10k tokens — the point at which the saving is worth a command and a
- * confirm. Below it the fold is real but not yet worth interrupting anyone for.
- */
 const THRESHOLD = 400;
 
 function finding(doc: Doc, line: number, message: string): Finding {
@@ -123,7 +106,6 @@ function message(doc: Doc, fold: Fold, lines: number): string {
   return `${what}, ${lines} line(s) — \`personal-config fold ${doc.kind}\` moves them to the archive, keeping every ${doc.kind === 'board' ? 'row' : 'step number, title and date'}`;
 }
 
-/** The finding cites where the dead weight starts, which is where a reader should look. */
 function firstLine(fold: Fold): number {
   return fold.folded.reduce(
     (first, block) => Math.min(first, block.start),

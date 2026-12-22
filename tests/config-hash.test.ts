@@ -1,8 +1,3 @@
-/**
- * The stamp's config hash has to be reproducible by a later `doctor` run from what is on disk,
- * or the first thing a freshly configured repo does is tell its owner to re-run the setup they
- * have just run. That happened for every repo until 2026-09-15; these tests are the guard.
- */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -27,7 +22,6 @@ async function cli(args: string[], home: string): Promise<{ code: number; stdout
 
 type Rendered = { home: string; projects: string; repo: string };
 
-/** Run `setup` the way a person would, and hand back the repo it configured. */
 async function render(profile: string): Promise<Rendered> {
   const home = await tempDir('pc-home-');
   const projects = await tempDir('pc-projects-');
@@ -41,7 +35,6 @@ async function render(profile: string): Promise<Rendered> {
   return { home, projects, repo };
 }
 
-/** `--yes` configures one repo; which one is discovery's business, not this test's. */
 async function configuredRepo(projects: string): Promise<string> {
   const names = await readdir(projects);
   for (const name of names) {
@@ -67,17 +60,10 @@ async function writeAnswer(repo: string, key: string, value: string): Promise<vo
 
 async function driftCount(repo: string, home: string, args: string[] = []): Promise<number> {
   const result = await cli(['doctor', ...args, repo], home);
-  // A run that died before reading anything reports zero of every rule, which would read as a
-  // pass. Assert it actually looked at the repo before trusting a zero.
   expect(result.stdout).toContain('markdown file(s) checked');
   return result.stdout.split('\n').filter((line) => line.includes('stamp-drift')).length;
 }
 
-/**
- * The `starter` profile has an empty archive home, so it cannot catch a `<repo>` placeholder
- * being hashed unresolved — which is exactly the bug that survived the first fix. A profile
- * with a real archive home is the one worth running the whole way through.
- */
 describe('a repo `setup` just rendered', () => {
   let rendered: Rendered;
 

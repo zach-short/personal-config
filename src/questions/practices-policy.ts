@@ -1,11 +1,5 @@
 import type { PracticeArea, Question } from '../lib/types.ts';
 
-/**
- * Four areas that are not language rules but owner policy — they render into Part 11 of the
- * adapted standard, which is the one part the standard itself marks as editable preference,
- * and into the short standard's `## Preferences`, which is that part's short-track counterpart.
- */
-
 function question(id: string, ask: string, options: Question['options']): Question {
   return {
     id,
@@ -72,20 +66,6 @@ const DRIVE_BY_FIXES: PracticeArea = {
   },
 };
 
-/**
- * The non-coder's analogue of `commit-policy` (setup-tracks `DESIGN.md` D22). `commit-policy`
- * decides who takes the irreversible step in a repo and is asked only where git is in play, so
- * without this a non-coder is left with no rule about the irreversible step at all — and for a
- * document that is not in git, an edit in place is that step.
- *
- * It recommends the agent take that step, which nothing else here does. Two things outweigh the
- * consistency: the complaint this whole design exists for is an agent that replies with a plan
- * instead of doing the work (D15), which is what "show me first" makes the rule; and the harness
- * already supplies the veto that answer would add — `Write` and `Edit` prompt before touching a
- * file and refuse to overwrite one the session has not read. What no harness setting supplies is
- * the *ritual* around an edit — name it, never delete, move the old one aside — which is what the
- * recommended paragraph writes.
- */
 const EDIT_POLICY: PracticeArea = {
   target: 'policy',
   languages: [],
@@ -128,8 +108,6 @@ const EDIT_POLICY: PracticeArea = {
 const COMMIT_POLICY: PracticeArea = {
   target: 'policy',
   languages: [],
-  // Never re-asked: the `you` phase already settled it, and asking twice is how two
-  // answers end up disagreeing. This area only renders what that answer implies.
   question: {
     ...question('commit-policy-practice', 'Who runs `git commit` in this repo?', [
       {
@@ -154,11 +132,6 @@ const COMMIT_POLICY: PracticeArea = {
   },
 };
 
-/**
- * `commit-policy-practice` stays last: it is the one area the short standard pulls *out* of
- * Preferences and into its git section, and Part 11 of the long standard has read it last since
- * 0.2.5. `edit-policy` sits beside the two house rules a non-coder actually answers.
- */
 export const POLICY_AREAS: PracticeArea[] = [
   COPY_REGISTERS,
   DRIVE_BY_FIXES,

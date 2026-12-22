@@ -4,21 +4,6 @@ import type { GlobalFile, PlannedFile } from '../lib/types.ts';
 import { answer, planned, type RenderContext, trackOf } from './context.ts';
 import { rendersAutopilot, rendersDelegate } from './skills.ts';
 
-/**
- * One file per rule under `~/.claude/rules/`, never a managed section spliced into the user's
- * own `CLAUDE.md`. Claude Code loads both, so nothing is lost — and a re-run becomes an
- * overwrite of a file this tool owns rather than surgery on a file it does not.
- *
- * Which rules a track gets is setup-tracks `DESIGN.md` §3.1, resting on G4. `commits.md` is
- * entirely git and written for a shared code checkout, so it goes only to code work kept in
- * git; a non-code target that is in git gets its commit policy inside the short standard
- * instead, where the wording is the target's own. `docs-lookup.md` is entirely library APIs and
- * goes to code work only. `model-routing.md` is domain-neutral but a light setup cuts it (D6):
- * on a small budget its advice — delegate to a subagent, or stop and hand off — is the most
- * expensive thing on the page. `language-style.md` is about how the person is spoken to, not
- * about the work, so it goes to every track and both weights (write-doc-ste D2). Each question's
- * own `skip`, `none` or `no-rule` answer still cuts its rule on every track, below.
- */
 export function renderGlobalRules(ctx: RenderContext): PlannedFile[] {
   const track = trackOf(ctx);
   const code = track.workKind === 'code';
@@ -30,7 +15,6 @@ export function renderGlobalRules(ctx: RenderContext): PlannedFile[] {
   ].filter((f): f is PlannedFile => f !== null);
 }
 
-/** Each rule's file name and its label in the preview, one spelling for a write and a removal. */
 const RULES = {
   commits: 'global rule — commit policy',
   'model-routing': 'global rule — model routing',
@@ -40,11 +24,6 @@ const RULES = {
 
 type RuleName = keyof typeof RULES;
 
-/**
- * The rules a later run may stop rendering and so remove (setup-global-leftovers DIAL-1). Every
- * track renders `language-style.md`, and only a `chatStyle` other than `ste` cuts it, so it stays
- * out (BD-7).
- */
 export function trackRuleFiles(): GlobalFile[] {
   const names: RuleName[] = ['commits', 'docs-lookup', 'model-routing'];
   return names.map((name) => ({ path: rulePath(name), label: RULES[name] }));
@@ -73,17 +52,12 @@ function commitRule(ctx: RenderContext): PlannedFile | null {
   );
 }
 
-/** Any answer this file does not know gets the ban, the safest of the three bodies. */
 function commitBody(policy: string): string {
   if (policy === 'agent-pushes') return AGENT_PUSHES;
   if (policy === 'agent-commits') return AGENT_COMMITS;
   return PRINT_BLOCKS;
 }
 
-/**
- * One line and no ban (the owner's answer of 2026-10-16). It writes no commit guard either
- * (`wantedHooks` in `hooks.ts`), so nothing enforces the cautions the other two bodies carry.
- */
 const AGENT_PUSHES =
   'Claude may run any git command, including `git add`, `git commit`, `git merge` and `git push`.\n';
 
@@ -122,14 +96,6 @@ After a split commit, build HEAD in isolation before I push: gates run against t
 so a partial commit can leave the branch unbuildable while the tree is green.
 `;
 
-/**
- * Three rows, or four where the person opted in. The fourth rides on the opt-in answer and not on
- * `models.light` being non-empty: the other three render `<unset>` rather than dropping their row,
- * and someone who opted in but left the name blank has the same thing to go and fix. Mechanical
- * takes the placed, multi-file or gate-checked change, and Light takes the change the task states
- * in full with the place named. Leaving one example in both rows is the one wording failure D1
- * exists to prevent.
- */
 function tierTable(ctx: RenderContext): string {
   const tiers = ctx.config.models;
   const rows = [
@@ -163,12 +129,6 @@ function modelRoutingRule(ctx: RenderContext): PlannedFile | null {
   );
 }
 
-/**
- * delegate-autopilot D6 and §4.3: where `/delegate` renders, "a Deep subagent never builds" gains
- * its one named exception, in the same paragraph. Everywhere else the paragraph is unchanged. The
- * clause naming `/autopilot` renders only where that skill does: on project folders `/delegate`
- * renders alone (D22), and the sentence must not name a skill that is not installed (BD-20).
- */
 function delegateOrStop(ctx: RenderContext): string {
   if (!rendersDelegate(ctx)) return `${DELEGATE_OR_STOP_HEAD}\n${DELEGATE_OR_STOP_TAIL}`;
   const exception = rendersAutopilot(ctx) ? DEEP_EXCEPTION_BOTH : DEEP_EXCEPTION_DELEGATE;
@@ -208,14 +168,6 @@ worktree and check the diffstat when it returns. And **never let a subagent inhe
 session's tier for read-and-report work**; pass the model explicitly, every time.
 `;
 
-/**
- * The fallback is `ste`, not the empty string, because `doctor` renders from saved answers
- * without the wizard (`src/doctor/rerender.ts`), and write-doc-ste D4 says a profile saved before
- * `chat-style` existed reads "on" wherever an answer is read, here as much as in `defaultFor`.
- *
- * The rule names no style file for documents (BD-3): `/write-doc`'s style file exists only after
- * a yes to a question this rule's reader may never have been asked.
- */
 function languageRule(ctx: RenderContext): PlannedFile | null {
   if (answer(ctx, 'chatStyle', 'ste') !== 'ste') return null;
   return planned(ctx, rulePath('language-style'), RULES['language-style'], LANGUAGE_STYLE);

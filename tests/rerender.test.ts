@@ -1,11 +1,3 @@
-/**
- * Drift by re-render (stamp-provenance `DESIGN.md` D2): `doctor` rebuilds the plan `setup` would
- * write into a configured repo from that repo's own record, renders each file as its stamp says
- * it was rendered, and compares bytes. The first test is the one everything rests on — a repo
- * `setup` just rendered re-renders to exactly what is on disk — because every other assertion
- * here is "the same, except for this one input". The scan is the real one, on a real directory:
- * a hand-written scan would test the renderers against themselves.
- */
 import { describe, expect, test } from 'bun:test';
 import { basename, join } from 'node:path';
 import { runDoctorOn } from '../src/doctor/index.ts';
@@ -22,7 +14,6 @@ import { cleanup, DEFAULT_ANSWERS, tempDir, testContext, testRepoPlan } from './
 
 type Rendered = { dir: string; config: Config; standardVersion: string };
 
-/** A TypeScript repo on the full track, rendered into a real directory from the real scan. */
 async function rendered(): Promise<Rendered> {
   const dir = await tempDir('pc-rerender-');
   await writeText(join(dir, 'package.json'), '{ "name": "leaflet" }\n');
@@ -30,7 +21,6 @@ async function rendered(): Promise<Rendered> {
   await git(dir, ['init', '--quiet', '--initial-branch=main']);
 
   const ctx = testContext(DEFAULT_ANSWERS, testRepoPlan({ scan: await scanRepo(dir, 'git') }));
-  // Only the repo-local files: the global ones would land in the shared sandbox `$HOME`.
   const files = (await renderAll(ctx)).filter((f) => f.path.startsWith(dir));
   await commitPlan(await resolvePlan(files));
   return { dir, config: ctx.config, standardVersion: ctx.stamp.standardVersion };
@@ -63,7 +53,6 @@ describe('a repo `setup` just rendered', () => {
       ]);
       for (const doc of compared) expect(render(doc)?.contents).toBe(doc.text);
 
-      // Each is stamped, and none has a render to drift from (record-overwrite Q3).
       for (const name of uncompared) {
         const doc = docs.find((d) => basename(d.path) === name);
         expect(doc && readStamp(doc.text)).not.toBeNull();
@@ -83,11 +72,6 @@ describe('a repo `setup` just rendered', () => {
     }
   });
 
-  /**
-   * G12 and G13, the false positive this whole design exists to remove: `models` is hashed
-   * wholesale, so a package default the repo never saved moves every stamp's hash while moving
-   * no rendered byte in the repo. `0c737ac` shipped exactly this to every configured repo.
-   */
   test('a config hash moved by a package-supplied default is not drift', async () => {
     const repo = await rendered();
     try {
@@ -111,9 +95,6 @@ describe('a repo `setup` just rendered', () => {
         'AGENT-PRACTICES.md',
         'CLAUDE.md',
       ]);
-      // The standard still holds Part 0's token, so a re-run replaces it. The router's saved
-      // answers no longer render its bytes, so a re-run leaves it alone and the finding says so
-      // (record-overwrite): this is the shape a hand edit to `.personal-config.json` leaves.
       const message = (name: string) =>
         findings.find((f) => basename(f.file) === name)?.message;
       expect(message('AGENT-PRACTICES.md')).toContain('would now write this file differently');
@@ -126,11 +107,6 @@ describe('a repo `setup` just rendered', () => {
   test('a file whose stamp date differs is rendered at its own date, not its neighbours`', async () => {
     const repo = await rendered();
     try {
-      // The standard's body says "Adapted to this repo <date>" from the same date as its stamp.
-      // Moving the stamp's date alone makes the file inconsistent with itself, and the render at
-      // the new date is the one that shows it — while every other file, rendered at the old date,
-      // stays equal. One render per distinct stamp, not per repo. The ledger made this point
-      // until record-overwrite Q3 stopped comparing it.
       const standard = join(repo.dir, 'docs', 'AGENT-PRACTICES.md');
       const text = await readText(standard);
       await writeText(standard, text.replace('· 2026-09-15 · config', '· 2026-09-16 · config'));

@@ -1,9 +1,3 @@
-/**
- * Owner decision 13, 2026-10-16: `/delegate`'s prose land step renders only for a profile that
- * sets `landStep: "prose"`. Without the key a board under `agent-pushes` lands as project folders
- * do: the sign-off closes with one sentence saying the lead lands the branch, and step 6 lands
- * and removes. No skill names the land step, so no user of the shipped default depends on it.
- */
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { readText } from '../src/lib/disk.ts';
@@ -36,7 +30,6 @@ function skill(files: PlannedFile[], name: string): string {
   return files.find((f) => f.path.endsWith(join(name, 'SKILL.md')))?.contents ?? '';
 }
 
-/** A sentence wrapped across two lines must still match, so whitespace reads as one space. */
 function flat(text: string): string {
   return text.replace(/\s+/g, ' ');
 }
@@ -57,12 +50,9 @@ describe('the land step renders only where the profile sets it', () => {
     );
     const text = flat(delegate);
     expect(text).toContain(LEAD_LANDS);
-    // The sentence closes the sign-off, so it sits before the blocking-findings bullet.
     expect(text.indexOf(LEAD_LANDS)).toBeLessThan(text.indexOf('- **Blocking findings.**'));
     expect(text).toContain('run `git merge --ff-only <branch>`, then `git push`.');
-    // The claim is still committed, because step 6's fast-forward is refused over it.
     expect(text).toContain('Step 6 fast-forwards the primary checkout');
-    // The builder commits the sign-off lines, so the fast-forward carries them.
     expect(text).toContain('send these lines to the builder with `SendMessage`');
     expect(text).toContain('"not audited: <tier>, no trigger". Its brief');
   });
@@ -85,13 +75,6 @@ describe('the land step renders only where the profile sets it', () => {
   });
 });
 
-/**
- * Board row 132 moved these lines of `templates/skills/delegate.md` into tokens, so that
- * `landStep: "wk"` can replace them. Each is the template's text on `main` at d453fe8, before the
- * move, so a render with the key absent or set to "prose" still carries main's bytes. Item 132's
- * close-out records the wider check: all 576 skill renders of a 96-answer grid, diffed against
- * main's, changed only under `agent-pushes` with `landStep: "wk"`.
- */
 const MAIN_PASSAGES = [
   [
     'Spawn one Agent with `model` from the tiers above and `isolation: "worktree"`. A worktree holds',

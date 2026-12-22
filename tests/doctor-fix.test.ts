@@ -7,11 +7,6 @@ import { cleanup, tempDir } from './helpers.ts';
 
 const CLI = join(repoRoot(), 'src', 'cli.ts');
 
-/**
- * A real `git init`, because the fix asks git where the exclude file is rather than spelling
- * the path out — and in a directory that is not a repository git answers nothing, which is a
- * different code path from the one every user is on.
- */
 async function world(
   trackMode: 'tracked' | 'untracked',
   extra: Record<string, string> = {},
@@ -27,7 +22,6 @@ async function world(
   return dir;
 }
 
-/** `git init` seeds a default `.git/info/exclude`, so its presence proves nothing — content does. */
 async function excludeText(dir: string): Promise<string> {
   const path = join(dir, '.git', 'info', 'exclude');
   return (await exists(path)) ? readText(path) : '';
@@ -37,7 +31,6 @@ async function git(cwd: string, args: string[]): Promise<void> {
   await Bun.spawn(['git', ...args], { cwd, stdout: 'ignore', stderr: 'ignore' }).exited;
 }
 
-/** The real bin, with its own `$HOME`, so nothing here can reach the machine's config. */
 async function run(cwd: string, args: string[]) {
   const home = await tempDir('pc-home-');
   try {
@@ -65,7 +58,6 @@ describe('doctor --fix', () => {
       expect(written).toContain('/PART0-PROMPT.md');
       expect(written).toContain('/.personal-config.json');
 
-      // The fix is only real if the rule stops firing on the next run.
       const second = await run(dir, ['doctor', '.']);
       expect(second.stdout).toContain('doctor: no findings.');
       expect(second.code).toBe(0);
@@ -79,8 +71,6 @@ describe('doctor --fix', () => {
     try {
       await run(dir, ['doctor', '.', '--fix']);
       const written = await excludeText(dir);
-      // A bare `PART0-PROMPT.md` matches at every depth; the renderer anchors for the same
-      // reason, and a fix that disagreed with it would hide files the repo ships.
       const added = written
         .split('\n')
         .filter((line) => line.includes('PROMPT') || line.includes('personal-config'));
@@ -170,11 +160,8 @@ describe('doctor --fix', () => {
       const main = await realpath(dir);
       expect(result.stdout).toContain(`fixed 2 — ${join(main, '.git', 'info', 'exclude')}`);
       expect(await excludeText(dir)).toContain('/.personal-config.json');
-      // From a worktree the main checkout is checked too (row 122), and this one committed its
-      // personal files in the seed above: a finding of its own, so the exit is 1, not this fix's.
       expect(result.stdout).toContain(`\n${main} — `);
       expect(result.code).toBe(1);
-      // A worktree's `.git` is a file: the spelled-out path cannot be created there at all.
       expect(await exists(join(lane, '.git', 'info', 'exclude'))).toBe(false);
     } finally {
       await cleanup(dir);

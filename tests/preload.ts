@@ -1,9 +1,3 @@
-/**
- * Tests must never touch the real `~/.claude` or `~/.config`. `src/lib/paths.ts` reads `$HOME`
- * itself (Bun snapshots `os.homedir()` at start-up), so redirecting it here sends every global
- * renderer in this process into a throwaway tree, with no test-only branch in the engine. That
- * covers this process only: a child gets the sandbox through `inSandbox` below.
- */
 import { afterAll, beforeEach, setDefaultTimeout } from 'bun:test';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
@@ -50,9 +44,6 @@ mkdirSync(stubBin);
 writeFileSync(join(stubBin, 'pbcopy'), '#!/bin/sh\ncat > /dev/null\n', { mode: 0o755 });
 process.env.PATH = `${stubBin}:${process.env.PATH ?? ''}`;
 
-// A run in a terminal must draw what CI draws. `@clack/core` wraps each frame at
-// `process.stdout.columns`, which is undefined off a terminal; in an 80-column terminal it wrapped
-// the frame tests' 100-column screens and three of them failed (2026-10-16).
 Object.defineProperty(process.stdout, 'columns', { value: undefined, configurable: true });
 Object.defineProperty(process.stdout, 'rows', { value: undefined, configurable: true });
 
@@ -65,7 +56,6 @@ Object.defineProperty(process.stdout, 'rows', { value: undefined, configurable: 
 // `bun test` (the gate line, CI, the docs) to pass it.
 beforeEach(() => setDefaultTimeout(30_000));
 
-// One sandbox per `bun test` invocation and nothing removed them, so they accumulated in
 // $TMPDIR — 118 by 2026-09-15. `afterAll` at preload scope is the only hook that fires here:
 // under Bun 1.2.9's test runner `process.on('exit')` and `'beforeExit'` never run, measured
 // with a probe preload that logged from all three. It fires once for the whole run, not once

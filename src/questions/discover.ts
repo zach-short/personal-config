@@ -1,11 +1,6 @@
 import type { Question, QuestionOption, WhenSpec } from '../lib/types.ts';
 import { POPULAR_MODEL_IDS } from './model-ids.ts';
 
-/**
- * The model ID list for one tier, with that tier's own family first and marked recommended. Until
- * 2026-10-18 every tier recommended `opus`, so a Mechanical-capped repo answered by defaults was
- * capped at Opus: the ceiling looked set and allowed the model it existed to keep out.
- */
 function modelOptions(recommended: string): QuestionOption[] {
   return [
     ...POPULAR_MODEL_IDS.filter((o) => o.value === recommended).map((o) => ({
@@ -17,15 +12,6 @@ function modelOptions(recommended: string): QuestionOption[] {
   ];
 }
 
-/**
- * "This repo is capped below Deep", which is `tierCeiling` being `default` or `mechanical`.
- * `isNot: 'deep'` alone is not that: an unasked `tierCeiling` is `undefined`, and `undefined` is
- * not `'deep'`, so on a track where `tier-ceiling` is never asked the model ID questions would
- * be. Written as a conjunction with `tier-ceiling`'s own condition rather than as
- * `any: ['default', 'mechanical']`, because `any:` is deliberately absent from `WhenSpec` (see
- * `src/lib/types.ts`) — and on every path where `tier-ceiling` is asked, it has been answered
- * by the time these are reached, so the two forms agree.
- */
 const CAPPED = {
   all: [
     { key: 'workKind', is: 'code' },
@@ -33,20 +19,11 @@ const CAPPED = {
   ],
 } satisfies { all: WhenSpec[] };
 
-/**
- * Phase 2 — what is true of each repo. Only what a human knows is asked here; everything the
- * repo itself knows (gates, hazards, the directory map) is left to the Part 0 prompt.
- */
 export const DISCOVER_QUESTIONS: Question[] = [
   {
     id: 'projects-dir',
     phase: 'discover',
     kind: 'text',
-    // "projects", not "repos": this is the first question the terminal asks, and D11's finding
-    // about the page title applies unchanged to it — four words that turn a non-coder away
-    // before they have answered anything. The word is settled by citation rather than picked
-    // here: the portfolio settled it on 2026-09-17 (setup-tracks `DESIGN.md` G30, D21), where
-    // "where your work lives" and "repos and folders" were considered and rejected.
     ask: 'Which directory holds the projects you want to set up?',
     configKey: 'projectsDir',
     readMore: 'projects-dir',
@@ -56,9 +33,6 @@ export const DISCOVER_QUESTIONS: Question[] = [
     id: 'work-profile',
     phase: 'discover',
     kind: 'select',
-    // "this project", the same settlement (G30). Asked only on code + full after item 56, so
-    // the reader is a programmer — but their targets may still be a mix of repos and folders,
-    // which is item 54's whole case, so "project" is the honest word here too (D21).
     ask: 'How does work arrive in this project?',
     configKey: 'workProfile',
     readMore: 'work-profile',
@@ -76,11 +50,6 @@ export const DISCOVER_QUESTIONS: Question[] = [
         recommended: false,
       },
     ],
-    // `workRecordShape` returns `ledger` for the whole short track whatever this says
-    // (`src/render/context.ts`, which names stopping the question as the honest fix), so the
-    // answer only reaches a rendered file on code *and* full. That is `isShortTrack`'s
-    // "non-code or light" negated, written as a conjunction because `WhenSpec` has `all:` and
-    // deliberately no `any:` (PASSOFF item 56).
     when: {
       all: [
         { key: 'workKind', is: 'code' },
@@ -139,20 +108,6 @@ export const DISCOVER_QUESTIONS: Question[] = [
       'e.g. the reconciliation balances to the bank statement, or someone who didn’t write it read it',
   },
   {
-    /**
-     * What the agent must not read or copy here (setup-tracks `DESIGN.md` D23). The only
-     * question in the set about harm to somebody other than the owner: a folder of non-code
-     * work is far likelier than a repo to hold other people's records, and until 2026-09-22
-     * nothing asked (G37). Non-code only — a code repo's off-limits material has conventions
-     * (`.gitignore`, `.env`) this would only restate, and the full router's `## Never do this`
-     * is Part 0's to fill.
-     *
-     * Per target, and travelling exactly as the proof line does: asked into the per-target map,
-     * carried on `RepoPlan`, laid over by `targetAnswers`. **Empty is a complete answer and
-     * renders nothing** — no line, no row, no "none named". The proof line's empty renders
-     * *"not yet written"* because writing one is a first session's job; nothing being off
-     * limits is not a job.
-     */
     id: 'off-limits',
     phase: 'discover',
     kind: 'text',
@@ -170,12 +125,6 @@ export const DISCOVER_QUESTIONS: Question[] = [
     configKey: 'archiveHome',
     readMore: 'archive-home',
     placeholder: '~/archive/<repo>/, or docs/archive/ to keep closed work in-tree',
-    // `workRecordShape` returns `ledger` for the whole short track (`src/render/context.ts`)
-    // and the short track never renders the long standard, so both of this answer's readers —
-    // `renderFolders` and `renderArchiveIndex` (`src/render/repo.ts`) — are unreachable there:
-    // it was asked, saved, and rendered into no document (setup-tracks `DESIGN.md` D26, G24).
-    // The same spec as `work-profile` above, `isShortTrack` negated. Unasked, the key stays
-    // empty, which `renderArchiveIndex` already reads as "no archive".
     when: {
       all: [
         { key: 'workKind', is: 'code' },
@@ -204,14 +153,6 @@ export const DISCOVER_QUESTIONS: Question[] = [
         recommended: false,
       },
     ],
-    // Both readers are out of reach on a short track: `src/render/repo.ts` reads `mode` only
-    // inside the Part 0 prompt, which that track returns `null` for, and `src/render/standard.ts`
-    // is the long standard, which it never writes (D26, G24). The same spec again. An unasked
-    // `mode` reads as `solo` (`pickShared`, `src/commands/setup.ts`), which is what the short
-    // standard already tells its reader — "The owner is the person who decides things here" —
-    // and `tracker` below needs no condition of its own, because a `mode` that is not asked is
-    // never `team`. Against, and recorded in D26: a non-code *team* is a real reader this makes
-    // solo-only in its questions, as it already is in its documents.
     when: {
       all: [
         { key: 'workKind', is: 'code' },
@@ -236,11 +177,6 @@ export const DISCOVER_QUESTIONS: Question[] = [
     ask: 'What is the most expensive model this repo may run?',
     configKey: 'tierCeiling',
     readMore: 'tier-ceiling',
-    // Asked on the three code tracks — starter (code + light), solo and teams (code + full) —
-    // and not on non-code. A design call, not a technical limit: a ceiling is a budget on the
-    // model a code repo's sessions may run, and someone building documents or a process in a
-    // folder is not the reader that budget is for. An unasked ceiling reads as `deep` everywhere
-    // it is read (`planRepo`, the renderers, `doctor`), which is exactly the uncapped output.
     when: { key: 'workKind', is: 'code' },
     options: [
       {

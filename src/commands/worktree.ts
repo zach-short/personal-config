@@ -6,24 +6,12 @@ import { readStandardPath, readWorktreePath } from '../lib/repo-config.ts';
 import type { Cli } from '../lib/types.ts';
 import { say, short } from '../lib/ui.ts';
 
-/** Where a lane's worktree goes when the repo has not said otherwise. */
 const DEFAULT_PATH = '../<repo>-<lane>';
 
 type Standard = { path: string; text: string };
 type Found = { ok: true; standard: Standard } | { ok: false; reason: string };
 
-/**
- * Plans a lane's worktree: where it goes, and the fresh-checkout recipe that has to run inside
- * it before any gate there means anything.
- *
- * It prints rather than performs, for the reason Part 6 opens by naming — a fresh checkout fails
- * gates for environmental reasons before it fails a real one. A command that created the
- * checkout but left its recipe to the reader would hand back exactly that state, and `undo`
- * cannot reach a worktree. The `git worktree add` line is not the part anyone forgets.
- */
 export async function runWorktree(cli: Cli): Promise<number> {
-  // The main checkout from a worktree: the config and the adapted standard are untracked, and a
-  // new lane's path is planned beside the main checkout, not inside another lane.
   const root = await documentRoot(process.cwd());
   const lane = cli.paths[0];
   if (lane === undefined) return refuse('usage: personal-config worktree <lane>');
@@ -41,12 +29,6 @@ export async function runWorktree(cli: Cli): Promise<number> {
   return 0;
 }
 
-/**
- * The adapted standard, which is the only copy whose recipe is filled in: `{{WORKTREE_SETUP}}`
- * is one of the two placeholders Part 0 deliberately leaves in the shipped one. Refusing when
- * `.personal-config.json` is absent is the honest answer — there is nothing to guess from, and
- * a guessed standard would print a recipe belonging to some other repo.
- */
 async function findStandard(root: string): Promise<Found> {
   const relative = await readStandardPath(root);
   if (relative === null) {

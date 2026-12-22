@@ -1,9 +1,3 @@
-/**
- * `/close-out` and `/autopilot` end with `/clean-up` (board item 107, ezhomesteading's
- * workflow-refinement D4 and BD-10): nothing else runs the sweep, so closed work piles up. The step
- * must be the last one, name both board shapes, and never render where `/clean-up` is not
- * installed, or a session is sent to a skill it does not have.
- */
 import { describe, expect, test } from 'bun:test';
 import { leftoverTokens } from '../src/lib/template.ts';
 import type { Answers, WorkProfile } from '../src/lib/types.ts';

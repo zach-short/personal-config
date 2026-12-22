@@ -69,12 +69,6 @@ export const YOU_QUESTIONS: Question[] = [
     configKey: 'usesGit',
     readMore: 'uses-git',
     options: [
-      // D20 upholds D2 — two values, no third — and puts what a third value would have said
-      // into the labels instead: "Yes, in git repos" / "No, just folders" is a pair a person
-      // who keeps one repo *and* one loose folder can answer neither half of truthfully
-      // (setup-tracks `DESIGN.md` G29). After item 54, `yes` means *git is in play somewhere*
-      // and the target's kind decides where, so "some or all" is not a hedge — it is what the
-      // value has meant since `targetUsesGit` (G27). Settled copy, §10.5: the warm variant.
       {
         value: 'yes',
         label: 'Yes, some or all of it',
@@ -155,9 +149,6 @@ export const YOU_QUESTIONS: Question[] = [
         recommended: false,
       },
     ],
-    // Read only inside `commitRule` (`src/render/rules.ts`), so it rides on exactly the
-    // condition that writes the rule: an attribution answer with no commit rule to carry it
-    // has nowhere to be written.
     when: {
       all: [
         { key: 'workKind', is: 'code' },
@@ -200,7 +191,6 @@ export const YOU_QUESTIONS: Question[] = [
     configKey: 'models.fast',
     readMore: 'model-tiers',
     placeholder: 'e.g. your fastest model',
-    // The other half of the tier table; see `model-deep` above for why the weight alone.
     when: { key: 'configWeight', is: 'full' },
   },
   {
@@ -224,12 +214,6 @@ export const YOU_QUESTIONS: Question[] = [
         recommended: false,
       },
     ],
-    // The same gate as `model-deep`/`model-fast`, for the same reason given there: the only thing
-    // this answer changes is the tier table in `model-routing.md`, which `src/render/rules.ts`
-    // writes on the full weight alone. A light setup has no table for a fourth row to appear in,
-    // so the question has no referent there. `no` is recommended because the tier is opt-in
-    // (`model-tiers` DESIGN D1) — everyone content with three keeps today's three-row table and
-    // is never asked for a fourth model name.
     when: { key: 'configWeight', is: 'full' },
   },
   {
@@ -240,9 +224,6 @@ export const YOU_QUESTIONS: Question[] = [
     configKey: 'models.light',
     readMore: 'model-tiers',
     placeholder: 'e.g. your smallest, quickest model',
-    // Both conditions, not the opt-in alone: the weight gates the table this name is rendered
-    // into, and the opt-in gates whether the row exists at all. Gating on the opt-in by itself
-    // would take a model name on a light setup that writes no `model-routing.md` to put it in.
     when: {
       all: [
         { key: 'configWeight', is: 'full' },
@@ -278,11 +259,6 @@ export const YOU_QUESTIONS: Question[] = [
         recommended: false,
       },
     ],
-    // `src/render/rules.ts` writes `model-routing.md` on the full weight and on no other
-    // condition — D6 cuts it from a light setup, where its advice to delegate to a subagent is
-    // the most expensive thing on the page. Cut with the other six by the owner's call on
-    // 2026-09-22, and gated on the weight alone for the same reason as the tiers above: the
-    // rule is domain-neutral and a non-code, full run still gets it.
     when: { key: 'configWeight', is: 'full' },
   },
   {
@@ -293,8 +269,6 @@ export const YOU_QUESTIONS: Question[] = [
     configKey: 'docsMcp',
     readMore: 'docs-lookup',
     placeholder: 'a connected docs MCP, or "none" to skip this rule',
-    // `docs-lookup.md` is entirely library APIs and goes to code work only (`src/render/rules.ts`,
-    // G4). Weight and git do not gate it: a light code setup still gets the rule.
     when: { key: 'workKind', is: 'code' },
   },
   {
@@ -332,12 +306,6 @@ export const YOU_QUESTIONS: Question[] = [
     ],
   },
   {
-    // Sits beside `hooks` because both answers end up in the same `~/.claude/settings.json`.
-    // It is a question rather than a constant for the reason every other default here is one:
-    // an output style changes how an agent behaves in every session, and a behaviour change
-    // with no question behind it has no long form and no argument against it either.
-    // `check-first` is recommended because it is what 0.2.6 does — it writes no output style
-    // at all — not because it is the better of the two.
     id: 'output-style',
     phase: 'you',
     kind: 'select',
@@ -445,13 +413,6 @@ export const YOU_QUESTIONS: Question[] = [
     ],
   },
   {
-    // The follow-up to `write-doc` (write-doc-ste D7), directly after it (DIAL-12), asked only
-    // where its answer can do something: non-code work (BD-2, because a saved `writeDoc: yes`
-    // stays in the answers on a later code run), the skill installed, `hooks` not `none` (whose
-    // option above promises nothing is added to `settings.json`) and `skills` not `none` (D10).
-    // `skill` is recommended and installs no hook, so this question returns to the pattern that
-    // `chat-style` and `write-doc` leave: its recommended answer is the one that changes nothing,
-    // and an absent answer reads `skill` in the renderer as well (`src/render/write-doc.ts`).
     id: 'write-doc-check',
     phase: 'you',
     kind: 'select',

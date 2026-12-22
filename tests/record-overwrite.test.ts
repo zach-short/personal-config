@@ -1,11 +1,3 @@
-/**
- * record-overwrite (2026-10-16). `init <dir> --yes` across 27 folders replaced stamped ledgers,
- * boards and routers that held real content with fresh templates: a 2,598-line ledger planned as
- * `[+67 −2598]` and written. A stamp is set once and survives every later edit, so the stamp guard
- * read those files as this tool's to replace. Two rules now sit behind it: a seed (`never`) is
- * written once, and a file a later answer must reach (`if-unedited`) is replaced only while it
- * matches what this tool renders at its own stamp.
- */
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { runDoctorOn } from '../src/doctor/index.ts';
@@ -20,7 +12,6 @@ import type { RenderContext } from '../src/render/context.ts';
 import { renderAll } from '../src/render/index.ts';
 import { cleanup, DEFAULT_ANSWERS, tempDir, testContext, testRepoPlan } from './helpers.ts';
 
-/** A TypeScript repo on the full track, scanned for real so the plan is the one `setup` makes. */
 async function repoContext(
   dir: string,
   answers: Answers = DEFAULT_ANSWERS,
@@ -29,7 +20,6 @@ async function repoContext(
   return testContext(answers, testRepoPlan({ scan, archiveHome: join(dir, 'archive') }));
 }
 
-/** Only the files inside the temp dir: the global ones would land in the shared sandbox `$HOME`. */
 async function plan(dir: string, answers: Answers = DEFAULT_ANSWERS): Promise<PlannedFile[]> {
   return (await renderAll(await repoContext(dir, answers))).filter((f) =>
     f.path.startsWith(dir),
@@ -59,7 +49,6 @@ describe('a seed is written once (replace: never)', () => {
   test('violates: a grown ledger, board and archive index are kept on a re-run', async () => {
     const dir = await freshRepo();
     try {
-      // The first item file is not here: `startsBoard` plans it only where no board exists.
       const records = [
         join(dir, 'HANDOFF.md'),
         join(dir, 'PASSOFF.md'),
@@ -155,9 +144,6 @@ describe('the router, standard and conventions are replaced only while unedited'
       const standard = join(dir, 'docs', 'AGENT-PRACTICES.md');
       const conventions = join(dir, 'docs', 'conventions-typescript.md');
       await writeText(router, `${await readText(router)}\n## Gates\n\nbun test\n`);
-      // What Part 0 does to the standard: the fence's token line becomes the repo's own setup.
-      // Appendix A still names the token inline afterwards, as every adapted copy does, so a test
-      // that the token is merely present would call this copy unadapted.
       const adapted = (await readText(standard)).replace(
         '\n{{WORKTREE_SETUP}}\n',
         '\nbun install\n',
@@ -184,7 +170,6 @@ describe('the router, standard and conventions are replaced only while unedited'
     const dir = await freshRepo();
     try {
       const standard = join(dir, 'docs', 'AGENT-PRACTICES.md');
-      // An older version's copy: a line that no render today produces, the token still in it.
       await writeText(
         standard,
         `${await readText(standard)}\nA line from an older standard.\n`,

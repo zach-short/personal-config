@@ -1,9 +1,3 @@
-/**
- * Board item 96: a profile's Light model name reached the rendered files as `<unset>`. The
- * profile is the promise that `--yes` reproduces a person's setup, so this runs the real bin on
- * the `zach` profile in a sandbox `HOME` and reads the tier table it wrote. The expected name is
- * read from the profile file, so the profile can move to another model without editing this.
- */
 import { describe, expect, test } from 'bun:test';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';

@@ -1,11 +1,6 @@
 import { slugOf } from './profiles.ts';
 import type { Answers } from './types.ts';
 
-/**
- * The starting points `profile new` offers, each a name the person may keep or change. A preset
- * only fills the defaults: every question is still asked, so a preset is never a hidden answer.
- * Every value is one of its question's options, which `tests/profiles.test.ts` checks.
- */
 export type Preset = { id: string; name: string; description: string; answers: Answers };
 
 const LOOSE_PRACTICES: Answers = {
@@ -40,7 +35,6 @@ const STRICT_PRACTICES: Answers = {
   'practices.drive-by-fixes': 'note-and-raise',
 };
 
-/** Each tier's model by family name, so a ceiling outlives the next model release. */
 const TIER_IDS: Answers = {
   'modelIds.default': 'opus',
   'modelIds.mechanical': 'sonnet',
@@ -110,7 +104,6 @@ export function findPreset(id: string): Preset | null {
   return PRESETS.find((preset) => preset.id === id) ?? null;
 }
 
-/** The preset's own name, or that name with the first free number after it. */
 export function suggestedName(preset: Preset, takenSlugs: string[]): string {
   if (!takenSlugs.includes(slugOf(preset.name))) return preset.name;
   for (let n = 2; ; n++) {

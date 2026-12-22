@@ -61,15 +61,8 @@ const USAGE = [
 
 type Which = 'board' | 'ledger';
 
-/** One archive file this half writes, with its whole new text. */
 type ArchiveWrite = { path: string; text: string; label: string };
 
-/**
- * What the read-back looks for before a single live byte goes. An item file (`bytes` set) must
- * be the archive file whole; otherwise `text` must be somewhere in an appended file. `live`,
- * where set, is the file the fold will remove, and it must still hold those bytes too: an edit
- * made after the fold read it would otherwise leave the live folder with no archive copy.
- */
 type Check = {
   id: string;
   archive: string;
@@ -82,65 +75,31 @@ type Check = {
    */
   bytes: Buffer | null;
   live: string | null;
-  /** A log line, which is found only as a whole line of the archive (F1). */
   line: boolean;
 };
 
-/** A line `INDEX.md` gains when nothing in it yet names `key` in bold. */
 type IndexEntry = { key: string; line: string };
 
 type Half = {
   which: Which;
-  /** The document being trimmed. */
   livePath: string;
   trimmed: string;
   writes: ArchiveWrite[];
   checks: Check[];
-  /** Live files deleted once their archive copy is read back (D6, D14). */
   removals: string[];
   index: IndexEntry[];
-  /** For the report: what moved, how much, and where to. */
   ids: string[];
   moved: string;
   dest: string;
-  /** Items the fold leaves alone, each with the reason. */
   held: string[];
-  /**
-   * Whether the trim, the index lines and the removals must all land or none of them: a migrated
-   * board's half, whose rows leave the table only beside an archive file and an index line.
-   */
   whole: boolean;
-  /**
-   * The board text the trim was computed from, on a migrated board's half; null elsewhere. The
-   * trim is refused if the file no longer holds it when the plan is resolved, because the trim
-   * would write over an edit made in between (item 107's audit, F3).
-   */
   source: string | null;
 };
 
-/**
- * Part 7's closing steps for Profile L, as one command.
- *
- * It writes in two passes, and the order is the whole safety argument. A ledger and a board are
- * routinely **untracked** — this repo's own are, and §2.1's note says why: they are personal
- * process, not part of the public repo — so git is not holding a copy of what is about to be
- * cut. The archive append is committed first and read back before a single line leaves the live
- * document, which is Part 7 step 3 applied to text rather than to files: "verify each file
- * actually arrived before trusting the deletion". One commit in repo A deleted five docs and
- * archived three.
- *
- * A migrated repo (per-item-board `DESIGN.md` D6, D16, D4) keeps that order with whole files: each
- * `COMMITTED` item file is written to the archive and read back, and only then do the index line, the
- * row's removal and the live file's removal go, in one `commitPlan` that backs all of them up
- * first. The log retention is `--log-days` (DIAL-4), 90 days when the flag is absent.
- */
 export async function runFold(cli: Cli): Promise<number> {
   const targets = cli.paths[0] === 'migrate' ? [] : which(cli.paths[0]);
   if (targets === null) return refuse(USAGE);
 
-  // Board, ledger, items and config, read and written in one folder: the main checkout's from a
-  // worktree. A worktree carrying its own committed board would split them across two folders,
-  // so it is refused rather than half-folded (`doc-roots.ts`).
   const { config: root, docs } = await docRoots(process.cwd());
   if (docs !== root) return refuse(ownCopies(docs, root));
   const home = await readArchiveHome(root);
@@ -185,7 +144,6 @@ async function prepareAll(
   return prepared.filter((half): half is Half => half !== null);
 }
 
-/** Null where there is no board, or where it holds nothing this would move or hold. */
 async function prepareBoard(
   root: string,
   archiveHome: string,
@@ -196,7 +154,6 @@ async function prepareBoard(
   if (!(await exists(livePath))) return null;
   const text = await readText(livePath);
   const itemsDir = join(root, names.items);
-  // D12: migrated is read from the folder on disk, never from the config's default name.
   if (hasItemsFolder(itemsDir)) {
     // The trim re-encodes the board and a row file is built from its decoded text, so a byte that
     // is not UTF-8 would change in both, and the read-back compares the decoded copy with itself
@@ -234,13 +191,11 @@ async function prepareLedger(
   const livePath = join(root, name);
   if (!(await exists(livePath))) return null;
   const text = await readText(livePath);
-  // A migrated ledger has no step log left to fold; its `## Log` is what ages out (D4).
   const frozen = (await readLedgerFrozenAt(root)) !== null;
   const fold = frozen ? logFold(text, logDays, today()) : ledgerFold(text, keep, today());
   return prepareAppend(livePath, 'ledger', fold, archiveHome, name, frozen ? 'log' : 'ledger');
 }
 
-/** How a half's lifted text is appended: the 1.x board, the 1.x ledger, or the `## Log`. */
 type AppendKind = 'board' | 'ledger' | 'log';
 
 async function prepareAppend(
@@ -294,7 +249,6 @@ function indexWhat(kind: AppendKind): string {
   return 'folded ledger log lines, appended as the log is folded';
 }
 
-/** Where a 1.x row's record went: the ledger, how far its log froze, and the closed archive. */
 async function rowRecord(
   root: string,
   archiveHome: string,
@@ -310,7 +264,6 @@ async function rowRecord(
   };
 }
 
-/** What the board half on a migrated board reads, gathered once by `prepareBoard`. */
 type ItemsBoard = {
   livePath: string;
   board: string;
@@ -318,17 +271,9 @@ type ItemsBoard = {
   archiveItems: string;
   itemsName: string;
   record: RowRecord;
-  /** False only where no `.git` sits at or above the root, so `DONE` is final (`isFoldable`). */
   git: boolean;
 };
 
-/**
- * The board half on a migrated board (D6, D16, D18). A `COMMITTED` item's file moves; a closed
- * row with no file gets one written in the archive. Either way the row leaves the table only in the plan that
- * follows the read-back. An archive file that already holds the same bytes is not written again,
- * which is what makes a fold after `undo` safe; one with different bytes holds that item, because
- * no tool can judge which copy is the real one.
- */
 async function prepareItems(at: ItemsBoard): Promise<Half | null> {
   const listing = await listItems(at.itemsDir);
   const moves = itemFold(at.board, listing, at.git);
@@ -362,10 +307,8 @@ async function prepareItems(at: ItemsBoard): Promise<Half | null> {
   };
 }
 
-/** The archive writes and read-back checks a set of moves or written rows adds to the half. */
 type Planned = { writes: ArchiveWrite[]; checks: Check[]; held: string[] };
 
-/** D6: the `COMMITTED` items whose live file can move, and the ones an archive copy holds. */
 async function movable(
   moves: ItemMove[],
   at: ItemsBoard,
@@ -403,11 +346,6 @@ async function movable(
   };
 }
 
-/**
- * D18: the rows whose archive file can be written, or is already there byte for byte. Its read-back
- * has no live file to compare, because the row is the live copy, and the row is cut only after the
- * file reads back as exactly these bytes.
- */
 async function writable(
   rows: RowFile[],
   archiveItems: string,
@@ -436,11 +374,6 @@ async function writable(
   };
 }
 
-/**
- * Two reads of one file. The bytes must be the file this fold built, and the row's own line must be
- * in it, whole, as the board has it: the second does not trust the first's construction, so a file
- * that holds anything but the row as it stood stops the cut.
- */
 function rowChecks(row: RowFile, bytes: Buffer, archiveItems: string): Check[] {
   const archive = join(archiveItems, row.name);
   return [
@@ -485,7 +418,6 @@ function itemEntry(itemsName: string, move: ItemMove): IndexEntry {
   };
 }
 
-/** D18's line: the task and the status cell, because the status is where the record is. */
 function rowEntry(itemsName: string, row: RowFile): IndexEntry {
   const key = `${itemsName}/${row.name}`;
   return {
@@ -523,28 +455,14 @@ async function appended(
   return `${existing.replace(/\n+$/, '')}\n\n${header}\n\n${fresh.map(bodyOf).join(joiner)}\n`;
 }
 
-/**
- * Whether the archive already holds this text. A log line is matched as a whole line (F1): as a
- * substring, `- 2026-10-15 · closed item 8` is "already there" inside an archived
- * `- 2026-10-15 · closed item 83`, so it was cut from the ledger, never appended, and the fold
- * exited 0. Prompts and step bodies stay substring matches: each is a block of lines that opens
- * on its own numbered heading, and the fix was scoped to the log.
- */
 function holds(archive: string, text: string, line: boolean): boolean {
   return line ? archive.split('\n').includes(text) : archive.includes(text);
 }
 
-/**
- * One spelling of a block's archived text, shared by the append and the verification that
- * follows it. Two spellings would drift, and the drift is silent in the worst direction: a
- * verification that looks for text the append never wrote refuses a fold that worked, and one
- * that looks for less than was written passes a fold that did not.
- */
 function bodyOf(block: Folded): string {
   return block.text.replace(/\n+$/, '');
 }
 
-/** Written once, when the file is created. It says what the file is *for*, which is not obvious. */
 function preamble(kind: AppendKind, source: string): string {
   if (kind === 'board') return boardPreamble(source);
   return kind === 'ledger' ? ledgerPreamble(source) : logPreamble(source);
@@ -601,7 +519,6 @@ function reportHeld(halves: Half[]): void {
   say('');
 }
 
-/** What survives is the part worth stating plainly, because it is what a reader will doubt. */
 function keptNote(halves: Half[]): string {
   const lines = ['What stays:'];
   for (const half of halves) lines.push(...keptLines(half));
@@ -659,8 +576,6 @@ async function write(cli: Cli, archiveHome: string, all: Half[]): Promise<number
   }
 
   await commitPlan(archive);
-  // The read-back sits here, between the archive write and every removal (D6): nothing below
-  // runs until each item file and each block is in the archive, byte for byte.
   const missing = await missingFromArchive(halves);
   if (missing.length > 0) return refuse(notArrived(missing));
 
@@ -671,12 +586,8 @@ async function write(cli: Cli, archiveHome: string, all: Half[]): Promise<number
   const guarded = index.filter((change) => change.guard !== 'none');
   if (guarded.length > 0 && halves.some((half) => half.whole))
     return refuse(heldForGuard(guarded));
-  // `indexEdits` reads a missing index as nothing to add, and the rows would then leave the table
-  // with no index line (item 107's audit, F4).
   if (halves.some((half) => half.whole) && !(await exists(join(archiveHome, 'INDEX.md'))))
     return refuse(noIndex(archiveHome));
-  // One plan, so one backup taken before any of it lands: the index line first, then the trims,
-  // then the removals, which `commitPlan` refuses without their backup in hand (D14).
   return finish(await commitPlan([...index, ...trim, ...removals]), halves);
 }
 
@@ -742,12 +653,6 @@ function trimFile(half: Half): PlannedFile {
   return edit(half.livePath, `${half.which} — folded`, half.trimmed);
 }
 
-/**
- * Every block, looked for in the file that now claims to hold it. Byte-for-byte against the
- * text that was lifted, because a check that the *count* went up would pass on a truncated
- * write — which is the failure this ordering exists to catch, at the one moment the live
- * document is still whole.
- */
 async function missingFromArchive(halves: Half[]): Promise<string[]> {
   const gone: string[] = [];
   for (const check of halves.flatMap((half) => half.checks)) {
@@ -762,7 +667,6 @@ async function arrived(check: Check): Promise<boolean> {
   return there !== null && holds(there, check.text, check.line);
 }
 
-/** The archive copy and the live file, each exactly these bytes, read raw and never decoded. */
 async function sameBytes(
   bytes: Buffer,
   archive: string,
@@ -774,10 +678,6 @@ async function sameBytes(
   return (await rawBytes(live))?.equals(bytes) === true;
 }
 
-/**
- * A file's bytes, undecoded, or null where it cannot be read. `readBytes` rather than `readText`,
- * because the read-back must compare bytes (D6).
- */
 async function rawBytes(path: string): Promise<Buffer | null> {
   return readBytes(path).catch(() => null);
 }
@@ -791,12 +691,10 @@ async function indexEdits(archiveHome: string, halves: Half[]): Promise<PlannedF
   return after === before ? [] : [edit(path, 'archive index — one line per fold file', after)];
 }
 
-/** §8.2: a doc with no index line is invisible. Each line is written once, when first needed. */
 function withEntry(text: string, entry: IndexEntry): string {
   return text.includes(`**${entry.key}**`) ? text : withIndexLine(text, entry.line);
 }
 
-/** A removal shows in the tree as removed; its lines are in the archive write's diff already. */
 function preview(changes: PlannedChange[]): string {
   const real = changes.filter((change) => change.before !== change.after || change.remove);
   if (real.length === 0) return 'Nothing would change.';
@@ -871,14 +769,6 @@ function refuse(message: string): number {
   return 1;
 }
 
-/**
- * `fold migrate` (per-item-board `DESIGN.md` D5, BD-1): the one-time conversion of a 1.x repo.
- *
- * Three commits behind one confirm, in the fold's safety order. The archive appends go first and
- * are read back; then the item files, read back byte for byte; only then the cut board, the cut
- * ledger and the two config keys, in one `commitPlan` so one backup holds all three and `undo`
- * restores them together. Nothing live is cut until every byte it held is somewhere else.
- */
 async function runMigrate(cli: Cli, root: string, archiveHome: string): Promise<number> {
   const plan = await planMigrate(root, archiveHome);
   if (typeof plan === 'string') return refuse(plan);
@@ -911,7 +801,6 @@ type MigratePlan = {
   live: PlannedChange[];
 };
 
-/** Everything `migrate` would write, resolved, or the reason it writes nothing. */
 async function planMigrate(root: string, archiveHome: string): Promise<MigratePlan | string> {
   if ((await readLedgerFrozenAt(root)) !== null) return alreadyMigrated(root);
   const names = await readDocNames(root);
@@ -948,7 +837,6 @@ async function planMigrate(root: string, archiveHome: string): Promise<MigratePl
   };
 }
 
-/** The two appends, shaped as halves so the fold's own write and read-back carry them. */
 async function migrateHalves(
   migration: Migration,
   archiveHome: string,
@@ -956,7 +844,6 @@ async function migrateHalves(
   boardPath: string,
   ledgerPath: string,
 ): Promise<Half[]> {
-  // In board order, so the archive reads the way the board did.
   const folded = [...migration.closed, ...migration.shared].sort((a, b) => a.start - b.start);
   const closed: Fold = { folded, trimmed: migration.board };
   const log: Fold = {
@@ -971,11 +858,6 @@ async function migrateHalves(
   return halves.filter((half): half is Half => half !== null);
 }
 
-/**
- * An item file already on disk with other bytes is a second copy no tool can judge, the same
- * call as an archive clash in the board fold. The same bytes are left alone, so a run after a
- * half-finished one does not stop on its own output.
- */
 async function clashingItems(itemsDir: string, migration: Migration): Promise<string[]> {
   const live = await listItems(itemsDir);
   return migration.items.flatMap((item) => {
@@ -995,10 +877,6 @@ async function missingItems(itemsDir: string, migration: Migration): Promise<str
   return gone;
 }
 
-/**
- * D5 step 4 and §4.4: `itemsDir` where the file has none, and `ledgerFrozenAt`. Every other key
- * keeps its place and value; the file is rewritten in the two-space shape `setup` writes.
- */
 async function configEdit(root: string, items: string, frozenAt: number): Promise<PlannedFile> {
   const path = join(root, '.personal-config.json');
   const before = (await exists(path)) ? await readText(path) : '{}';
@@ -1057,7 +935,6 @@ function finishMigrate(result: WriteResult, migration: Migration, itemsDir: stri
   return 0;
 }
 
-/** The live documents are the repo's own once stamped `adapted`, and a migration rewrites both. */
 function migrateGuarded(guarded: PlannedChange[]): string {
   return [
     'Nothing was migrated:',

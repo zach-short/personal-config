@@ -16,7 +16,6 @@ async function tsFilesUnder(dir: string): Promise<string[]> {
   return found.flat();
 }
 
-/** Strips block comments (including JSDoc) and line comments, so prose mentioning an API is not code calling it. */
 function stripComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
 }
@@ -29,8 +28,6 @@ describe('the published bin runs on Node, not Bun', () => {
       const code = stripComments(await readText(file));
       if (/\bBun\./.test(code)) offenders.push(file);
     }
-    // src/lib/disk.ts documents the removal in prose (`Bun.file`, `Bun.write`, …) — that is
-    // comment text stripped above, not a call. A hit here means real code, not documentation.
     expect(offenders).toEqual([]);
   });
 });

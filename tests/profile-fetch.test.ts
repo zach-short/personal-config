@@ -3,11 +3,6 @@ import { loadProfileFrom } from '../src/lib/profile-source.ts';
 
 const PROFILE = { answers: { 'track-mode': 'tracked' } };
 
-/**
- * Serves one scripted answer per path, on a loopback port the test owns. The handler must not
- * read `server` — that makes the binding reference its own initializer, which `tsc` rejects even
- * though it runs — so every route here uses a relative or absolute location instead.
- */
 function serve(routes: (url: URL) => Response | null) {
   const server = Bun.serve({
     port: 0,
@@ -31,9 +26,6 @@ describe('a redirect is followed, but every hop is checked', () => {
     }
   });
 
-  // The defect: the https check ran once, against the URL typed, and `fetch` followed redirects
-  // itself — so a 302 down to http was requested anyway. example.com is never contacted; the
-  // refusal happens before the second request is sent.
   test('a hop that leaves https for plain http is refused, not requested', async () => {
     const { server, base } = serve((url) =>
       url.pathname === '/downgrade'
@@ -77,7 +69,6 @@ describe('a redirect is followed, but every hop is checked', () => {
 
 describe('a request that cannot complete says so in one line', () => {
   test('a refused connection is a message, not a raw network error', async () => {
-    // Bound and immediately released, so the port is almost certainly closed.
     const { server, base } = serve(() => null);
     await server.stop(true);
 

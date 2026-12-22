@@ -8,17 +8,6 @@ import { repoRoot } from '../src/lib/paths.ts';
 import { stampLine } from '../src/lib/stamp.ts';
 import { cleanup, tempDir } from './helpers.ts';
 
-/**
- * `fold board` on a migrated board, for a `DONE` row with no item file (per-item-board
- * `DESIGN.md` D18, board item 107). Such a row was closed under 1.x and has nothing to move, so
- * the fold writes it a file in the archive, reads it back, and only then cuts it. The hazard is a
- * row that leaves the table with no copy, or a copy that differs from the row by a byte, with
- * exit 0. So every end-to-end case below reads the archive and the board back.
- *
- * The board is `tests/fold-migrate-ranges.test.ts`'s, with a `DONE` row that has no section
- * (2), one whose prompt is a closed section (7), and a ledger long enough for the steps they cite.
- */
-
 const CLI = join(repoRoot(), 'src', 'cli.ts');
 const SPAWN_TIMEOUT = 30_000;
 
@@ -68,7 +57,6 @@ const HEADER = [
   '|---|---|---|---|---|---|---|',
 ];
 
-/** Row 2's archive file, whole: a row with no section and one cited step. */
 const ROW_2_FILE = [
   '# 2. Set up the first thing',
   '',
@@ -155,7 +143,6 @@ describe('rowFold', () => {
   });
 });
 
-/** Spawns the real CLI, with `$HOME` (where backups live) in a temp directory. */
 async function run(cwd: string, args: string[], home: string) {
   const proc = Bun.spawn(['bun', 'run', CLI, ...args], {
     cwd,
@@ -182,10 +169,6 @@ type Repo = {
   done: () => Promise<void>;
 };
 
-/**
- * The fixture migrated by the real `fold migrate`, then row 9 closed the 2.0.0 way, so the board
- * holds both shapes of `DONE` row: three 1.x rows with no file, and one with a live file.
- */
 async function migratedRepo(): Promise<Repo> {
   const parent = await tempDir('pc-done-rows-');
   const dir = join(parent, 'repo');
@@ -219,7 +202,6 @@ async function migratedRepo(): Promise<Repo> {
   };
 }
 
-/** Where each number is: the table, the live folder, the archive folder. */
 async function placesOf(repo: Repo, numbers: string[]): Promise<Record<string, string[]>> {
   const board = parseBoard(await readFile(join(repo.dir, 'PASSOFF.md'), 'utf8'));
   const live = await listItems(repo.itemsDir);

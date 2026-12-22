@@ -41,7 +41,6 @@ const STEP = {
   done: 8,
 };
 
-/** The rail every `profile` screen draws on. */
 export const PROFILE_FLOW: Flow = {
   view: 'profile',
   steps: [
@@ -81,10 +80,6 @@ const USAGE = [
   'personal-config profile delete <name>           remove a profile; its folders keep their files',
 ].join('\n');
 
-/**
- * `personal-config profile`. With a frame it is the manager: a list of profiles, and for each
- * one apply, change or delete. Without one, each action is a subcommand that asks nothing.
- */
 export async function runProfile(cli: Cli, frame?: SetupFrame): Promise<number> {
   const [action, name, ...paths] = cli.paths;
   if (action === undefined) return frame ? manage(cli, frame) : list();
@@ -123,7 +118,6 @@ function folderCount(profile: UserProfile): string {
   return n === 1 ? '1 folder' : `${n} folders`;
 }
 
-/** The manager's loop: the list, then what to do with the one picked, until Done. */
 async function manage(cli: Cli, frame: SetupFrame): Promise<number> {
   for (;;) {
     frame.menu.at(STEP.profile);
@@ -169,7 +163,6 @@ async function profileActions(
   if (action === 'delete') await remove(cli, frame, profile.name);
 }
 
-/** New: a starting point, a name, the questions (or the preset as it is), then folders. */
 async function create(cli: Cli, frame: SetupFrame, given?: string): Promise<number> {
   const { profiles } = await listProfiles();
   const taken = profiles.map((p) => slugOf(p.name));
@@ -211,7 +204,6 @@ async function askName(menu: FrameMenu, initial: string, taken: string[]): Promi
   }
 }
 
-/** The checks a keystroke can run without the disk; `nameProblem` runs the rest after enter. */
 function quickProblem(value: string, taken: string[]): string | null {
   if (slugOf(value) === '') return 'Give the profile a name with a letter or digit.';
   return taken.includes(slugOf(value)) ? 'That name is taken.' : null;
@@ -230,11 +222,6 @@ async function maybeAsk(cli: Cli, frame: SetupFrame, start: Start): Promise<Answ
   return askProfile(cli, frame.ask, base);
 }
 
-/**
- * The profile's questions, from `base` over the saved and recommended answers. The `you` phase
- * asks only the three track questions, then the model ceiling, then the rest of `discover`
- * without what is each folder's own.
- */
 export async function askProfile(
   cli: Cli,
   prompter: Prompter,
@@ -264,7 +251,6 @@ async function editNamed(
   return profile ? edit(cli, frame, profile) : 1;
 }
 
-/** Folders to apply to, the ones `ticked` checked; then the save and every folder in one batch. */
 async function applyChosen(
   cli: Cli,
   frame: SetupFrame,
@@ -278,10 +264,6 @@ async function applyChosen(
   return applyTo(cli, frame.confirm, profile, folders);
 }
 
-/**
- * The folders under the projects folder, the working folder, and every folder the profile was
- * applied to before, each once. A folder outside these is named on the command line instead.
- */
 async function folderItems(cli: Cli, ticked: string[]): Promise<MenuItem[]> {
   const config = await loadConfig({ ...cli, from: null }, null);
   const dir = cli.projectsDir ?? String(config.answers.projectsDir ?? config.projectsDir);
@@ -324,7 +306,6 @@ async function applyNamed(
   return applyTo(cli, frame?.confirm ?? clackPrompter(), profile, targets);
 }
 
-/** `profile apply` from the home menu: which profile, then the folders with this one ticked. */
 async function applyHere(cli: Cli, frame: SetupFrame): Promise<number> {
   const { profiles } = await listProfiles();
   if (profiles.length === 0) return create(cli, frame);
@@ -343,7 +324,6 @@ async function refusals(targets: string[]): Promise<string[]> {
     .map((t) => `personal-config: ${short(t)} is not a folder this can set up.`);
 }
 
-/** The save and every folder's files, previewed together and written in one confirm. */
 async function applyTo(
   cli: Cli,
   confirm: Prompter,
@@ -362,11 +342,6 @@ async function saveChange(profile: UserProfile): Promise<PlannedChange[]> {
   return resolvePlan([plannedRecord(profilePath(profile.name), label, profileText(profile))]);
 }
 
-/**
- * One folder, as `init` plans it, with the profile's answers over the folder's own and the
- * person's saved ones (init BD-3). Its `.personal-config.json` records the profile by slug, so
- * `--profile <slug>` and a later `profile apply` read the same answers back.
- */
 export async function planFolder(
   cli: Cli,
   profile: UserProfile,
@@ -380,7 +355,6 @@ export async function planFolder(
   return insideOnly(changes, target);
 }
 
-/** `profile new <name> [preset]` with no terminal: the preset's answers over the defaults. */
 async function createQuietly(
   cli: Cli,
   name: string | undefined,

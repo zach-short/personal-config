@@ -12,10 +12,6 @@ const BOARD = [
   '| 15 | Open thing | `OPEN` | D | A | - | - |',
 ].join('\n');
 
-/**
- * Per-item-board `DESIGN.md` §4.6: after the next open title, the item's own file when it exists,
- * so a session opens the one prompt it needs. `items` maps a folder to the file names in it.
- */
 async function banner(
   items: Record<string, string[]>,
   extra: Record<string, string> = {},

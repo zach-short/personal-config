@@ -8,7 +8,6 @@ import { loadItemContext, nextFreeItem } from '../src/lib/items.ts';
 import { testConfig } from './helpers.ts';
 import { FIXTURE_BOARD, FIXTURE_ITEMS, type ItemRepo, makeItemRepo } from './item-fixture.ts';
 
-/** The fixture's board without item 15's left-behind section, so the clean case is clean. */
 const CLEAN_BOARD = FIXTURE_BOARD.replace(/### 15\.[\s\S]*$/, '');
 
 async function boardDoc(repo: ItemRepo): Promise<Doc> {
@@ -25,7 +24,6 @@ async function boardDoc(repo: ItemRepo): Promise<Doc> {
   };
 }
 
-/** The rule as `doctor` builds it for this repo, run on its board. */
 async function messages(repo: ItemRepo): Promise<string[]> {
   const rule = itemFiles(await loadItemContext(repo.dir, 'passoff'));
   const doc = await boardDoc(repo);
@@ -117,7 +115,6 @@ describe('D16 — a number is never reused', () => {
     });
   });
 
-  /** A `COMMITTED` row whose file is archived is the record itself, as a `DONE` one is (D2). */
   test('passes: a COMMITTED row whose file is in the archive, with no live file or section', async () => {
     const board = CLEAN_BOARD.replace(
       '`DONE` — 2026-10-15',
@@ -137,13 +134,7 @@ describe('D16 — a number is never reused', () => {
   });
 });
 
-/**
- * A board below the root is checked against the archive beside it, not the root's. This is
- * `examples/PASSOFF.md` under `.` on 2026-10-16: the fold put items 1 to 91 in this repo's
- * archive, and rows 1 to 5 of the fictional board were reported as reused.
- */
 describe('D16 — a nested board is checked against its own archive', () => {
-  /** A fictional repo inside the fixture repo, with item 7 open: 7 is in the outer archive. */
   async function nestedBoard(repo: ItemRepo): Promise<string> {
     const dir = join(repo.dir, 'examples');
     await Bun.write(

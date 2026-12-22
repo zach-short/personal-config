@@ -12,11 +12,6 @@ const UNRELATED: PlannedFile = {
   strategy: 'overwrite',
 };
 
-/**
- * What `renderHooks` plans for one answer to the hooks question. A list of paths no longer
- * stands in for a plan here: the helper reads the planned `settings.json` merge (board row 76),
- * and only the renderer can say what that merge holds.
- */
 function hooksPlan(choice: string): Promise<PlannedFile[]> {
   return renderHooks(testContext({ ...DEFAULT_ANSWERS, hooks: choice }));
 }
@@ -50,33 +45,20 @@ describe('a declined run hands over the hook snippet it did not merge', () => {
 
   test('it names the file to paste into', async () => {
     const help = declinedHookHelp(await hooksPlan('commit-guard'));
-    // Contracted to `~`, which is how every other path this tool prints is spelled.
     expect(help).toContain('settings.json');
     expect(help).not.toContain(claudeSettingsFile());
   });
 
-  // The confirm covers the whole batch, so the scripts are unwritten too. Saying or implying
-  // otherwise would point the snippet at files that are not there.
   test('it does not claim anything was written', async () => {
     const help = declinedHookHelp(await hooksPlan('both')) ?? '';
     expect(help).toContain('untouched');
     expect(help).toContain('when you accept a run');
-    // Past tense only: "are written to X when you accept a run" is a promise, not a claim.
     expect(help).not.toMatch(
       /\bwas written\b|\bwere written\b|\bwrote\b|\bhas been written\b/i,
     );
   });
 });
 
-/**
- * The gap the unit tests can miss: `setup` passes the plan it actually holds, and this helper
- * finds the merge by `claudeSettingsFile()` and the `merge-json` strategy. If the renderer ever
- * plans the merge under another path or strategy, a declined run silently prints nothing.
- *
- * These stood in for the real confirm while nothing could drive it. `tests/decline-seam.test.ts`
- * drives it now, through the `finish` seam, and these stay: they prove the merge the helper reads
- * is the one `renderHooks` would really plan.
- */
 describe('the merge the renderer plans is the merge this reads', () => {
   test.each([
     ['commit-guard', 'PreToolUse'],
@@ -88,9 +70,6 @@ describe('the merge the renderer plans is the merge this reads', () => {
     expect(help).toContain(expected as string);
   });
 
-  // `renderHooks(... hooks: 'none' ...) === []` is pinned in `tests/completion-gate.test.ts`
-  // ("passes: answering no hooks still means no hooks, on either track"); what this test adds
-  // is that `declinedHookHelp` reads that real, empty plan as nothing to hand over too.
   test('answering hooks=none produces a plan with nothing to hand over', async () => {
     expect(declinedHookHelp(await hooksPlan('none'))).toBeNull();
   });

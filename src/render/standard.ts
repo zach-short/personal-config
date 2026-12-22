@@ -22,11 +22,6 @@ async function boilerplate(): Promise<string> {
   return readText(join(repoRoot(), 'standard', 'AGENT-PRACTICES.boilerplate.md'));
 }
 
-/**
- * The adapted copy. Everything a human could answer is filled here; `{{WORKTREE_SETUP}}` and
- * `{{BUILD_CMD}}` are deliberately left, because only the repo knows them and Part 0's prompt
- * is what collects them.
- */
 export async function renderStandard(ctx: RenderContext): Promise<PlannedFile | null> {
   const root = ctx.repo?.scan.path;
   if (!root) return null;
@@ -73,16 +68,11 @@ function placeholders(ctx: RenderContext, mode: string): Record<string, string> 
   };
 }
 
-/**
- * Light is opt-in, so its absence is a setup choice and not a gap: `not configured`, where the
- * three required tiers say `unset`. Part 4 names it in prose, so the sentence reads either way.
- */
 function lightModel(ctx: RenderContext): string {
   const name = ctx.config.models.light;
   return answer(ctx, 'modelLightEnabled') === 'yes' && name ? name : 'not configured';
 }
 
-/** Part 11 is the one part the standard marks as editable preference — so we write it. */
 function replacePartEleven(text: string, ctx: RenderContext): string {
   const replacement = [
     '# Part 11 — Owner policy',
@@ -101,15 +91,8 @@ function replacePartEleven(text: string, ctx: RenderContext): string {
 export const OWNER_IS_INTERACTIVE =
   '**The owner is interactive.** When a decision is theirs, ask before building it, in chat, in\nthe same turn, batched. A decision built on a guess is built twice.';
 
-/** The `configKey` of the one policy area that reads a `you` answer rather than its own. */
 export const COMMIT_POLICY_KEY = 'practices.commit-policy-practice';
 
-/**
- * The owner-policy paragraphs, one per policy area with an answer, keyed so the short standard
- * can place the commit paragraph in its git section and the rest under its preferences. One
- * source for both documents, so an answer cannot mean one thing in the long one and another in
- * the short.
- */
 export function policyParagraphs(
   ctx: RenderContext,
 ): Array<{ configKey: string; text: string }> {
@@ -121,13 +104,6 @@ export function policyParagraphs(
     .filter((p): p is { configKey: string; text: string } => p.text !== null);
 }
 
-/**
- * The commit-policy area reads the `you` answer; every other policy area has its own. Work kept
- * out of git has no commit policy to state (setup-tracks `DESIGN.md` §3.1, row 2), so that one
- * answer reads as `none` there rather than rendering a ritual for a repository that is not one
- * — which is literally true of a folder target, whose person may well keep repos elsewhere
- * (item 54).
- */
 function policyAnswer(ctx: RenderContext, configKey: string): string {
   if (configKey === COMMIT_POLICY_KEY) {
     if (!targetUsesGit(ctx)) return 'none';

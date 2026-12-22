@@ -13,11 +13,8 @@ import { renderStandard } from './standard.ts';
 import { renderUserConfig } from './user-config.ts';
 import { renderWriteDoc } from './write-doc.ts';
 
-/** Everything one run would write, in the order the preview shows it. */
 export async function renderAll(ctx: RenderContext): Promise<PlannedFile[]> {
   const languages = ctx.repo?.scan.languages ?? [];
-  // D3: one document or the other, never the long one with parts cut. Dispatched here so the
-  // two renderers do not import each other.
   const standard = isShortTrack(ctx) ? renderShortStandard(ctx) : renderStandard(ctx);
 
   const groups = await Promise.all([
@@ -33,7 +30,6 @@ export async function renderAll(ctx: RenderContext): Promise<PlannedFile[]> {
   ]);
   const before = groups.flat();
   const after = renderUserConfig(ctx);
-  // Rendered last because its "already written" list is the rest of this plan.
   const part0 = await renderPart0(ctx, [...before, ...after]);
 
   return [...before, ...(part0 ? [part0] : []), ...after];

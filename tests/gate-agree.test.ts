@@ -5,7 +5,6 @@ import { gateAgree } from '../src/doctor/rules/gate-agree.ts';
 import { home } from '../src/lib/paths.ts';
 import { cleanup, tempDir, WK_LAND_STEP } from './helpers.ts';
 
-// `~/.wk` sits under `$HOME`, which `tests/preload.ts` points at a sandbox (X2).
 afterEach(async () => {
   await rm(join(home(), '.wk'), { recursive: true, force: true });
 });
@@ -27,9 +26,6 @@ async function withRepo(
   }
 }
 
-// The same four gates in each file's own shape: an env assignment and an `sh -c` around the
-// command string, a `$(gofmt …)` inside `test -z` on one side and inside an assignment on the
-// other, flags on one side only, and a `run` array that spans lines.
 const COMMAND =
   "GOTOOLCHAIN=local sh -c 'test -z $(gofmt -l .) && go vet ./... && go test -race -count=1 ./... && golangci-lint run ./...'";
 

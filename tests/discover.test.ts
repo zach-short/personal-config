@@ -48,7 +48,6 @@ describe('discovery', () => {
     const repo = byName('swift-app');
     expect(repo.languages).toEqual(['swift']);
     expect(repo.existingDocs).toContain('HANDOFF.md');
-    // §0.2: adopt what is there, never rename.
     expect(repo.impliedProfile).toBe('ledger');
   });
 
@@ -70,12 +69,6 @@ describe('discovery', () => {
     expect(scans.map((s) => s.kind)).toEqual(scans.map(() => 'git'));
   });
 
-  /**
-   * Was `a non-repo directory is not scanned` until 2026-09-17. D5 reverses it: a plain
-   * directory is a target now, tagged `folder`, because some of a person's work is in git and
-   * some of it is not. The assertion is kept the other way up rather than deleted, so the
-   * reversal is visible to anybody who greps for why discovery stopped filtering.
-   */
   test('a non-repo directory is scanned, tagged as a folder', async () => {
     const root = join(import.meta.dir, 'fixtures');
     await Bun.write(join(root, 'not-a-repo', 'package.json'), '{}');

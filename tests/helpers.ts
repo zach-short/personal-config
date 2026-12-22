@@ -27,18 +27,6 @@ export async function clearSavedAnswers(): Promise<void> {
   await Bun.write(configFile(), '{}');
 }
 
-/**
- * `process.stdin.isTTY` is the only thing `confirmBatch` reads from outside its arguments, and
- * under `bun test` stdin is a pipe. Without this a test takes the no-TTY early return and pins
- * nothing — which is exactly how "`--force` skips the confirm" can be asserted outside a
- * terminal and still pass against code that never reads `--force` at all.
- *
- * The original descriptor is put back rather than assigned over, because on a pipe the property
- * is absent and `isTTY = undefined` is a different shape from absent.
- *
- * Shared rather than copied into each file that needs it: the descriptor dance is the part a
- * later reader would simplify into a plain assignment, and one copy is one place to say why not.
- */
 export async function withTty<T>(isTty: boolean, run: () => Promise<T>): Promise<T> {
   const original = Object.getOwnPropertyDescriptor(process.stdin, 'isTTY');
   Object.defineProperty(process.stdin, 'isTTY', { value: isTty, configurable: true });
@@ -50,24 +38,12 @@ export async function withTty<T>(isTty: boolean, run: () => Promise<T>): Promise
   }
 }
 
-/**
- * How a prompter that is not exercising the target picker answers it: take everything found,
- * which is what `defaultsPrompter` — and so `--yes` — does. A test that is about the picker
- * supplies its own instead of borrowing this.
- */
 export async function pickAll(scans: RepoScan[]): Promise<RepoScan[]> {
   return scans;
 }
 
-/** One thing a prompter was asked, in the order it was asked. */
 export type Asked = { message: string; fallback: boolean };
 
-/**
- * A real `Prompter` that records what it was asked and answers from a script, rather than a mock
- * of one: what a confirm is driven through here is the same interface `clackPrompter` implements,
- * which is the whole reason the prompter is a parameter and not a `clackPrompter()` reached for
- * inside the gate.
- */
 export function recordingPrompter(script: boolean[]): { prompter: Prompter; asked: Asked[] } {
   const asked: Asked[] = [];
   const queue = [...script];
@@ -180,22 +156,10 @@ export const DEFAULT_ANSWERS: Answers = {
   'practices.drive-by-fixes': 'note-and-raise',
 };
 
-/**
- * The profile key that renders `/delegate`'s prose land step under `agent-pushes` (decision 13,
- * 2026-10-16). A test of that step sets it; the shipped default omits it.
- */
 export const PROSE_LAND_STEP: Answers = { landStep: 'prose' };
 
-/**
- * The profile key that lands `/delegate`'s work through wk's queue under `agent-pushes` (board row
- * 132). A test of that landing sets it; no shipped profile does.
- */
 export const WK_LAND_STEP: Answers = { landStep: 'wk' };
 
-/**
- * Every skill one context writes: the global ones and the two rendered into its target
- * (shared-skills-track D1). A skill test reads a body by name, wherever it lands.
- */
 export async function everySkill(ctx: RenderContext): Promise<PlannedFile[]> {
   return [...(await renderSkills(ctx)), ...(await renderTargetSkills(ctx))];
 }

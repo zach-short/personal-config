@@ -15,22 +15,6 @@ import { isClosed } from '../../lib/status.ts';
 import type { Finding } from '../../lib/types.ts';
 import type { Doc } from '../scan.ts';
 
-/**
- * Per-item-board `DESIGN.md` D11: what only a reader of both the table and the items folder can
- * see. A number in the `#` cell and a number in a file name are two copies of one fact, and two
- * copies drift; this is the one place the drift is detected.
- *
- * Applied to the board, because the board is the one doc that names the folder beside it, and
- * only where that folder exists: a 1.x repo has none, and every rule reads it as it did (D12,
- * BD-5). Built per board folder because D16's check reads the archive's items folder.
- *
- * The archive a board is checked against is the one named by the config beside that board,
- * which is also where its items folder is (`collectDocs`). It is not the archive of whatever
- * root the walk started from. A nested board, such as the fictional `examples/PASSOFF.md` under
- * `.`, has its own numbering and its own archive, and the root's archive says nothing about
- * which of its numbers were taken; `doctor` hands it its own folder's context, so it gets the
- * findings it gets as a root of its own (`boardContexts` in `../index.ts`, 2026-10-16).
- */
 export function itemFiles(context: ItemContext) {
   return {
     id: 'item-files',
@@ -50,7 +34,6 @@ export function itemFiles(context: ItemContext) {
   };
 }
 
-/** A file outside the name shape gets that finding alone: its number cannot be trusted. */
 function fileFindings(
   path: string,
   entry: ItemEntry,
@@ -75,7 +58,6 @@ function orphan(path: string, number: string, board: Board): Finding[] {
   return [finding(path, 1, `item ${number} has a file and no row on the board`)];
 }
 
-/** Reported on every file after the first, which is the one `findItem` reads. */
 function duplicate(
   path: string,
   entry: ItemEntry,
@@ -122,7 +104,6 @@ function rowFindings(
   ];
 }
 
-/** D12: where both exist the file wins, so the section is text nobody reads any more. */
 function leftBehind(doc: Doc, row: BoardRow, file: ItemEntry, line: number): Finding {
   return finding(
     doc.path,
@@ -131,11 +112,6 @@ function leftBehind(doc: Doc, row: BoardRow, file: ItemEntry, line: number): Fin
   );
 }
 
-/**
- * D16's hazard is a new row taking a number whose row left the table at a fold. A closed row
- * whose file is archived is the record itself, which `board-status` accepts (D2), not a reuse,
- * so the caller asks this of open rows only.
- */
 function reused(doc: Doc, row: BoardRow, archived: ItemEntry[] | null): Finding[] {
   if (archived === null || findItem(archived, row.number) === null) return [];
   return [

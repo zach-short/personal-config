@@ -4,14 +4,8 @@ import { cleanup, tempDir } from './helpers.ts';
 
 const GUARD = join(import.meta.dir, '..', 'templates', 'hooks', 'commit-guard.sh');
 
-/**
- * The `--ff-only` carve-out asks git whether `merge.autoStash` is set, so every case runs in a
- * scratch directory with no global or system config: a developer's own `~/.gitconfig` must not
- * decide whether this suite is green.
- */
 let outside = '';
 let autostashRepo = '';
-/** Holds a file named `--no-ff`, so a `*` here reaches git as that flag. */
 let globDir = '';
 
 const HERMETIC_GIT = { GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
@@ -41,7 +35,6 @@ afterAll(async () => {
   await cleanup(globDir);
 });
 
-/** Exit 2 is what Claude Code reads as "blocked"; 0 lets the tool call through. */
 async function guard(command: string, cwd = outside): Promise<number> {
   const proc = Bun.spawn(['bash', GUARD], {
     cwd,
@@ -58,23 +51,16 @@ async function guard(command: string, cwd = outside): Promise<number> {
 const BLOCKED = 2;
 const ALLOWED = 0;
 
-/**
- * Board row 77, on Zach's answer of 2026-10-02 (option B): every git verb that writes a commit
- * is the owner's, not only `commit`. Until then the guard passed all of these, and on
- * 2026-10-01 a session made a commit on `main` with the first one.
- */
 describe('the commit guard blocks every verb that writes a commit', () => {
   const blocked: Array<[string, string]> = [
     ['the 2026-10-01 cherry-pick, verbatim', 'git cherry-pick 5f4d17a'],
     ['a revert', 'git revert HEAD'],
     ['a merge', 'git merge main'],
     ['a merge that always writes a merge commit', 'git merge --no-ff main'],
-    // `--autostash` stashes the whole working tree, other sessions' edits included.
     ['a fast-forward merge with --autostash', 'git merge --ff-only --autostash main'],
     ['a rebase', 'git rebase main'],
     ['applying a patch as a commit', 'git am x.patch'],
     ['a pull', 'git pull'],
-    // `git fetch` then `git merge --ff-only` does the same job and is let through.
     ['a fast-forward pull', 'git pull --ff-only'],
     ['a cherry-pick that only stages', 'git cherry-pick -n x'],
     ['continuing a cherry-pick', 'git cherry-pick --continue'],
@@ -83,7 +69,6 @@ describe('the commit guard blocks every verb that writes a commit', () => {
     ['a cherry-pick behind a global option that takes an argument', 'git -C . cherry-pick x'],
     ['a rebase inside a shell wrapper', 'sh -c "git rebase main"'],
     ['a merge after another command', 'ls && git merge main'],
-    // It writes a commit on the remote's `main`, so it is a push.
     ['merging a pull request', 'gh pr merge 26'],
     ['merging a pull request with a flag first', 'gh pr merge --squash 26'],
     ['merging a pull request with gh spelled out', '/opt/homebrew/bin/gh pr merge 26'],
@@ -96,10 +81,6 @@ describe('the commit guard blocks every verb that writes a commit', () => {
   }
 });
 
-/**
- * Build-level calls made in row 77 so that "an unknown flag never earns a pass": each of these
- * carries a carve-out's word and still writes a commit, or stashes other sessions' work.
- */
 describe('the carve-outs cannot be borrowed by a form that writes a commit', () => {
   const blocked: Array<[string, string]> = [
     ['a merge whose message is "--abort"', 'git merge -m --abort main'],
@@ -107,7 +88,6 @@ describe('the carve-outs cannot be borrowed by a form that writes a commit', () 
     ['a later --no-ff, which git obeys over --ff-only', 'git merge --ff-only --no-ff main'],
     ['an abbreviation of --autostash', 'git merge --ff-only --autos main'],
     ['--abort beside a flag that is not', 'git cherry-pick --abort -n x'],
-    // The Fable review of 2026-10-04: each reaches git as `--no-ff`, which the walk never saw.
     ['a --no-ff hidden by a backslash', 'git merge --ff-only \\--no-ff main'],
     ['a --no-ff from a command substitution', 'git merge --ff-only $(echo --no-ff) main'],
     ['a --no-ff from backticks', 'git merge --ff-only `echo --no-ff` main'],
@@ -117,8 +97,6 @@ describe('the carve-outs cannot be borrowed by a form that writes a commit', () 
       'autostash set from the environment',
       'GIT_CONFIG_PARAMETERS="merge.autostash=true" git merge --ff-only main',
     ],
-    // The audit of row 77, 2026-10-04: the shell or `xargs` adds `--no-ff` after the guard has
-    // read the words, and git obeys it over `--ff-only`.
     ['a --no-ff from brace expansion', 'git merge --ff-only {--no-ff,main}'],
     ['a --no-ff from brace expansion after the branch', 'git merge --ff-only main{,--no-ff}'],
     ['a --no-ff from a ? glob', 'git merge --ff-only ?-no-ff main'],
@@ -151,14 +129,11 @@ describe('the carve-outs cannot be borrowed by a form that writes a commit', () 
 
 describe('the commit guard lets through the forms that write no commit', () => {
   const allowed: Array<[string, string]> = [
-    // The documented refresh of a stale worktree.
     ['a fast-forward merge', 'git merge --ff-only main'],
     ['a fast-forward merge with the flag after the branch', 'git merge main --ff-only'],
-    // A `/` is not a glob character, so the glob refusal costs a real branch nothing.
     ['a fast-forward to a branch with a slash', 'git merge --ff-only feature/x'],
     ['a fast-forward to a remote branch', 'git merge --ff-only origin/main'],
     ['a quiet fast-forward', 'git merge -q --ff-only main'],
-    // These wrappers add no word after the ones the guard reads, unlike `xargs`.
     ['a fast-forward behind env', 'env git merge --ff-only main'],
     ['a fast-forward behind nohup', 'nohup git merge --ff-only main'],
     ['backing out of a merge', 'git merge --abort'],
@@ -184,16 +159,10 @@ describe('the commit guard lets through the forms that write no commit', () => {
   });
 });
 
-/**
- * These write a commit, or stash other sessions' work, and pass. They are pinned passing so that catching one later is a
- * deliberate change made against a red test, the way the delete guard's "Not caught" list is.
- */
 describe('the commit guard does not catch, by decision', () => {
   const uncaught: Array<[string, string]> = [
     ['plumbing that writes a commit object', 'git commit-tree HEAD^{tree} -m x'],
     ['the merge endpoint through gh api', 'gh api -X PUT repos/o/r/pulls/1/merge'],
-    // The autostash check reads the current segment and the config git reads from the hook's
-    // own environment. Config set from an earlier segment, or from another HOME, is not seen.
     [
       'autostash exported in an earlier segment',
       'export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=merge.autoStash GIT_CONFIG_VALUE_0=true; git merge --ff-only main',

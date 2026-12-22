@@ -97,11 +97,6 @@ describe('the board half folds only what is genuinely dead', () => {
     expect(fold.trimmed).toContain('| 1 | Build the thing | `COMMITTED, HANDOFF 2, a1b2c3d` |');
   });
 
-  /**
-   * §2.3: a `DONE` item's code is not in a commit yet, and its prompt is the only way to rebuild
-   * the work if it is lost before the owner commits. The em-dash spelling every row before
-   * 2026-10-15 carries is held the same way.
-   */
   test.each(['DONE, HANDOFF 2', 'DONE — HANDOFF 2'])(
     'a `%s` prompt stays until its commit exists',
     (status) => {
@@ -113,11 +108,6 @@ describe('the board half folds only what is genuinely dead', () => {
     },
   );
 
-  /**
-   * Not a preference: `doctor`'s §2.3 rule reads both sections — `supersededProblem` for what
-   * replaced the item, `settledProblem` for the dated reason it was a no. Folding either would
-   * make this tool's own checker fire on the file this tool just wrote.
-   */
   test('SETTLED AS NO and SUPERSEDED keep their sections', () => {
     const { trimmed } = boardFold(BOARD);
     expect(trimmed).toContain('### 3. Park the third');
@@ -130,7 +120,6 @@ describe('the board half folds only what is genuinely dead', () => {
     expect(boardFold(BOARD).trimmed).toContain('### 5. Still to do');
   });
 
-  /** Board item 5 in this repo carries a `#### SCOPE` inside it (`PASSOFF.md:493`). */
   test('a nested deeper heading is lifted with its item, not stranded', () => {
     const block = headingBlock(BOARD, '2');
     expect(block?.body).toContain('#### SCOPE — written 2026-09-15');
@@ -169,7 +158,6 @@ describe('the ledger half keeps every citation resolvable', () => {
     expect(trimmed).not.toContain('Body line 0 of step 1.');
   });
 
-  /** This repo's log ends at `HANDOFF.md:5075` and `## Style rules` opens at 5076. */
   test('a standing section after the log is never swallowed', () => {
     const { trimmed } = ledgerFold(ledgerOf(30), 0, '2026-09-23');
     expect(trimmed).toContain('## Style rules');
@@ -186,8 +174,6 @@ describe('the splice', () => {
   test('heals the gap a cut leaves and no other', () => {
     const source = ['a', '', '', 'b', 'CUT', '', 'c'].join('\n');
     const folded = [{ id: 'x', heading: 'CUT', text: 'CUT', start: 5, end: 5, stub: null }];
-    // The double blank between `a` and `b` is the document's own and is kept; the one left
-    // hanging where `CUT` was is the seam, and goes.
     expect(applyFold(source, folded)).toBe(['a', '', '', 'b', '', 'c'].join('\n'));
   });
 
@@ -256,11 +242,6 @@ describe('the command, end to end', () => {
     return { dir, repo, archive };
   }
 
-  /**
-   * `home` is a parameter because the backup store lives under it: a case that folds and then
-   * undoes has to be one person's machine, not two. Passing separate temp homes made `undo`
-   * look for a manifest the fold had written somewhere else, and pass for the wrong reason.
-   */
   async function run(cwd: string, args: string[], sharedHome?: string) {
     const home = sharedHome ?? (await tempDir('pc-home-'));
     try {
@@ -364,7 +345,6 @@ describe('the command, end to end', () => {
         await run(repo, ['undo', '--force'], home);
         expect(await readFile(join(repo, 'PASSOFF.md'), 'utf8')).toBe(BOARD);
 
-        // And folding again is safe rather than duplicating: the archive already holds these.
         await run(repo, ['fold', '--keep', '10', '--force'], home);
         const closed = await readFile(join(archive, 'PASSOFF-closed.md'), 'utf8');
         expect(closed.split('### 1. Build the thing')).toHaveLength(2);
@@ -377,7 +357,6 @@ describe('the command, end to end', () => {
   );
 });
 
-/** A migrated ledger (per-item-board `DESIGN.md` D4): standing sections and a dated `## Log`. */
 const MIGRATED_LEDGER = [
   '# HANDOFF — example',
   '',

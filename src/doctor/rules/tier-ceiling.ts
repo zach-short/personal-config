@@ -17,11 +17,9 @@ export const tierCeiling = {
   id: 'tier-ceiling',
   standardId: null,
   appliesTo: (): boolean => {
-    // TODO: apply this rule once board parsing is implemented
     return false;
   },
   check(): Finding[] {
-    // TODO: implement when board parsing is ready
     return [];
   },
 };

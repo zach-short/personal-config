@@ -10,11 +10,6 @@ function file(path: string, contents: string): PlannedFile {
   return { path, contents, label: 'test', strategy: 'overwrite' };
 }
 
-/**
- * `runUndo` reports through `say`, which is `console.log`, so catching the lines is the only way
- * to read what the refusal told the person — and what it said is the half of option (b) that
- * makes the other half honest. Same shape as `tests/decline-seam.test.ts`'s.
- */
 async function captured(run: () => Promise<number>): Promise<{ code: number; out: string }> {
   const lines: string[] = [];
   const original = console.log;
@@ -28,11 +23,6 @@ async function captured(run: () => Promise<number>): Promise<{ code: number; out
   }
 }
 
-/**
- * `paths.ts` reads `$HOME` on every call rather than snapshotting it, so swapping it here moves
- * the whole backups directory — the only way to drive "there is no backup at all" in a suite
- * whose shared sandbox `$HOME` has collected backups from every file before this one (`X2`).
- */
 async function withEmptyHome<T>(run: () => Promise<T>): Promise<T> {
   const original = process.env.HOME;
   const dir = await tempDir('pc-undo-home-');
@@ -45,7 +35,6 @@ async function withEmptyHome<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
-/** A run that overwrote one file, leaving exactly one backup for `undo` to find. */
 async function aRunToUndo(dir: string, before = 'original\n'): Promise<string> {
   const target = join(dir, 'doc.md');
   await Bun.write(target, before);
@@ -53,12 +42,6 @@ async function aRunToUndo(dir: string, before = 'original\n'): Promise<string> {
   return target;
 }
 
-/**
- * Option (b), decided by Zach on 2026-09-17: `undo` stays a one-shot, one-way restore — it takes
- * no backup of its own and there is no undo of an undo — but it says so before it acts and
- * refuses to act twice. These are the two behaviours that claim makes, plus the two ends it
- * already had. All four ran red against `undo` as it stood that morning.
- */
 describe('undo is one-shot, and honest about it', () => {
   test('it asks before restoring, and a no restores nothing', async () => {
     const dir = await tempDir('pc-undo-');
@@ -108,7 +91,6 @@ describe('undo is one-shot, and honest about it', () => {
       expect(first.code).toBe(0);
       expect(await Bun.file(target).text()).toBe('original\n');
 
-      // The edit a second `undo` used to eat: made after the restore, and the only copy there is.
       await Bun.write(target, 'hand-edited after the undo\n');
       const second = await captured(() =>
         withTty(false, () => runUndo(undefined, { root: dir, yes: true })),
@@ -122,10 +104,6 @@ describe('undo is one-shot, and honest about it', () => {
     }
   });
 
-  /**
-   * The README has said "asks first" since 0.7.0; with no terminal the restore went ahead unasked
-   * until 2026-10-16. Now it refuses and names the flag, and `--yes` is the answer it needs.
-   */
   test('with no terminal it refuses unless --yes answers for the person', async () => {
     const dir = await tempDir('pc-undo-');
     try {
@@ -150,11 +128,6 @@ describe('undo is one-shot, and honest about it', () => {
     }
   });
 
-  /**
-   * Backups from every repository share one directory, so the newest on the machine can belong
-   * to another repository's run. `undo` restores the last run that touched the directory it runs
-   * in, and leaves the other repository's files alone.
-   */
   test('it restores the last run that touched this directory, not the newest on the machine', async () => {
     const here = await tempDir('pc-undo-here-');
     const elsewhere = await tempDir('pc-undo-elsewhere-');
@@ -175,10 +148,6 @@ describe('undo is one-shot, and honest about it', () => {
     }
   });
 
-  /**
-   * A `setup` run writes `~/.claude` files that sit under no repository. The manifest records the
-   * directory the run was started in, and that is what `undo` matches first.
-   */
   test('a run started here that wrote only outside this directory is still undone from here', async () => {
     const here = await tempDir('pc-undo-here-');
     const elsewhere = await tempDir('pc-undo-elsewhere-');

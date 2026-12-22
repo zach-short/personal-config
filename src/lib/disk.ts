@@ -57,7 +57,6 @@ export function readdir(
   );
 }
 
-/** The bytes, undecoded: a read-back that compares bytes must not go through a string. */
 export function readBytes(path: string): Promise<Buffer> {
   return inTurn(() => fs.readFile(path));
 }
@@ -101,10 +100,6 @@ function writeFile(path: string, text: string): Promise<void> {
   return inTurn(() => fs.writeFile(path, text, 'utf8'));
 }
 
-/**
- * Creates the file and writes `text`, and rejects with `EEXIST` when the path is already there.
- * The create is atomic where a check and then a write is not, which is what a lock file needs.
- */
 export function writeNew(path: string, text: string): Promise<void> {
   return inTurn(() => fs.writeFile(path, text, { encoding: 'utf8', flag: 'wx' }));
 }
@@ -122,18 +117,12 @@ export async function exists(path: string): Promise<boolean> {
     .catch(() => false);
 }
 
-/**
- * The permission bits alone, or null where there is nothing to read them from. Masked to
- * `0o777` because `stat().mode` carries the file type in its high bits, and a caller comparing
- * it against a plain `0o755` would never match.
- */
 export async function modeOf(path: string): Promise<number | null> {
   return stat(path)
     .then((entry) => entry.mode & 0o777)
     .catch(() => null);
 }
 
-/** Rejects when the path is not there, as `Bun.file().text()` did — callers catch where they mean to. */
 export async function readText(path: string): Promise<string> {
   return inTurn(() => fs.readFile(path, 'utf8'));
 }
@@ -194,17 +183,11 @@ export async function setMode(path: string, mode: number): Promise<void> {
   await chmod(path, mode);
 }
 
-/** `Bun.write(dest, Bun.file(src))` — a copy, not a read-then-write, so bytes are never decoded. */
 export async function copyTo(from: string, to: string): Promise<void> {
   await mkdir(dirname(to), { recursive: true });
   await copyFile(from, to);
 }
 
-/**
- * Removes a directory only when nothing is in it, and says whether it did. A path that is not a
- * directory, or not there, is left as it is. `rmdir` refuses a non-empty directory on its own, so
- * a file written between the read and the call is kept, not deleted with it.
- */
 export async function removeIfEmpty(dir: string): Promise<boolean> {
   const entries = await readdir(dir).catch(() => null);
   if (entries === null || entries.length > 0) return false;

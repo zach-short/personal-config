@@ -1,11 +1,3 @@
-/**
- * What a plan for a plain directory writes — the half of setup-tracks `DESIGN.md` D5 that the
- * discovery tests in `folder-targets.test.ts` cannot see, and a separate file so this lane does
- * not edit one another lane has open. A folder has no `.git`, and a renderer that reaches for
- * `.git/info/exclude` anyway *creates* the directory it assumed: `writeText` makes parent
- * directories (`src/lib/disk.ts`), so the result was a `.git/` inside a folder that was never a
- * repository. Found 2026-09-17 by rendering a folder plan, which nothing had done before.
- */
 import { describe, expect, test } from 'bun:test';
 import { stat } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -27,7 +19,6 @@ import {
 
 const ANSWERS: Answers = { ...DEFAULT_ANSWERS, usesGit: 'no', archiveHome: '' };
 
-/** The real path from a scanned folder to a plan, so `trackMode` is what `planRepo` records. */
 async function folderPlan(dir: string): Promise<RepoPlan> {
   const scan = testScan({
     kind: 'folder',
@@ -50,7 +41,6 @@ describe('a folder plan never reaches into a .git that is not there', () => {
 
       expect(paths.filter((p) => p.includes('/.git/'))).toEqual([]);
       expect(paths).not.toContain(join(dir, '.gitignore'));
-      // Nothing is tracked or untracked here, so the plain names apply.
       expect(paths).toContain(join(dir, 'CLAUDE.md'));
       expect(paths).toContain(join(dir, 'docs', 'AGENT-PRACTICES.md'));
       expect(paths).not.toContain(join(dir, 'CLAUDE.local.md'));

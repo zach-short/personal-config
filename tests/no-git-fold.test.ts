@@ -32,7 +32,6 @@ const SPAWN_TIMEOUT = 30_000;
 
 const ITEM_1 = FIXTURE_ITEMS['1'] ?? { name: '', text: '' };
 
-/** The BD-3 board with item 1 built and recorded: its file is live and no commit holds it. */
 const DONE_BOARD = FIXTURE_BOARD.replace(
   '| 1 | Write the first thing | `OPEN` |',
   '| 1 | Write the first thing | `DONE, 2026-10-14` |',

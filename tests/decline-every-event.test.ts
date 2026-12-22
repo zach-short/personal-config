@@ -1,9 +1,3 @@
-/**
- * Board row 76, the finding HANDOFF 93 left open: a declined run hands over every hook entry the
- * planned `settings.json` merge holds. The snippet used to be inferred from the plan's paths, and
- * the `PostToolUse` entry that `write-doc-check: every` adds runs a script the plan holds under
- * either answer, so the paths could not show it and the snippet left it out.
- */
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { finish } from '../src/commands/setup.ts';
@@ -34,7 +28,6 @@ import {
 const HOOKS = claudeHooksDir();
 const CHECK = join(claudeSkillsDir(), 'write-doc', 'check.sh');
 
-/** The reproduction from HANDOFF 93: the lighter setup, for other work, with every save checked. */
 const EVERY: Answers = {
   ...DEFAULT_ANSWERS,
   workKind: 'non-code',
@@ -46,7 +39,6 @@ const EVERY: Answers = {
   writeDocCheck: 'every',
 };
 
-/** The one answer set that plans all five entries: both guards, the check, the banner, the gate. */
 const ALL_FIVE: Answers = {
   ...EVERY,
   configWeight: 'full',
@@ -62,7 +54,6 @@ function mergedHooks(plan: PlannedFile[]): Record<string, unknown> {
   return (JSON.parse(merge.contents) as { hooks: Record<string, unknown> }).hooks;
 }
 
-/** The `"hooks": { … }` block alone, from its opening line to the brace that closes it. */
 function snippetOf(help: string): string {
   const start = help.indexOf('"hooks": {');
   const end = help.indexOf('\n}\n', start);
@@ -105,8 +96,6 @@ describe('a declined run hands over every event the planned merge holds', () => 
       const hooks = mergedHooks(plan);
       const snippet = snippetOf(declinedHookHelp(plan) ?? '');
 
-      // The strongest form of "every event": the block a person pastes is the value a run merges,
-      // key order included, so nothing the merge holds can be missing from it.
       expect(JSON.parse(`{${snippet}}`)).toEqual({ hooks });
       expect(Object.keys(JSON.parse(`{${snippet}}`).hooks)).toEqual(Object.keys(hooks));
       for (const command of commandsIn(hooks))
@@ -182,10 +171,6 @@ async function captured(
   }
 }
 
-/**
- * The same promise through the call `setup` makes (`src/commands/setup.ts`, the decline branch of
- * `finish`), so a fix to the helper that the call site never passes the merge to still fails here.
- */
 describe("through setup's own decline", () => {
   test('a no at the confirm prints the PostToolUse entry with the others', async () => {
     const dir = await tempDir('pc-decline-every-');

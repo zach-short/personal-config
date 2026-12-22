@@ -6,18 +6,10 @@ import { migrateFold } from '../src/lib/fold.ts';
 import { repoRoot } from '../src/lib/paths.ts';
 import { cleanup, tempDir } from './helpers.ts';
 
-/**
- * Range headings in `fold migrate` (item 105, G59). A board that files items under
- * `### 26–30.` has one section for a run of rows and no heading per row, so before this every
- * row in the run got no item file. The hazard is text that leaves the board and lands nowhere,
- * so each case reads it back where it should be.
- */
-
 const CLI = join(repoRoot(), 'src', 'cli.ts');
 const SPAWN_TIMEOUT = 30_000;
 const DATE = '2026-10-16';
 
-/** One range of three rows, one `COMMITTED`; item 9 has its own section; one level-2 prose section. */
 const BOARD = `# Board
 
 | # | Task | Status | Model | Lane | Waits on | Files it owns |
@@ -201,7 +193,6 @@ describe('fold migrate, end to end, with a range heading', () => {
 
         const { code } = await run(dir, ['fold', 'migrate', '--force'], home);
         expect(code).toBe(0);
-        // `readdir` order is the filesystem's: sorted on macOS, not on Linux (CI).
         expect((await readdir(join(dir, 'passoff'))).sort()).toEqual([
           '4-fix-the-second-break.md',
           '5-fix-the-third-break.md',

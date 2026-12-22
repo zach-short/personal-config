@@ -1,17 +1,9 @@
 import { type Line, proseLines } from './markdown.ts';
 
-/**
- * The ledger's `## Log` (per-item-board `DESIGN.md` D4): one dated line per event, unnumbered,
- * oldest first, in the place the step log was. Read here so `unfolded` and the fold that moves
- * old lines out (Phase 3) agree about which lines are log lines and how old each one is.
- */
-
-/** DIAL-4. The fold's `--log-days` overrides it; `unfolded` reports past it. */
 export const LOG_DAYS = 90;
 
 export type LogLine = Line & { date: string };
 
-/** Every `- YYYY-MM-DD …` line under `## Log`, down to the next heading of level two or above. */
 export function logLines(markdown: string): LogLine[] {
   const lines = proseLines(markdown);
   const start = lines.findIndex(({ text }) => /^##\s+Log\s*$/.test(text));
@@ -24,7 +16,6 @@ export function logLines(markdown: string): LogLine[] {
   });
 }
 
-/** Lines dated more than `days` before `today`, both ISO dates; string order is date order. */
 export function staleLogLines(markdown: string, today: string, days: number): LogLine[] {
   const cutoff = new Date(`${today}T00:00:00Z`);
   cutoff.setUTCDate(cutoff.getUTCDate() - days);

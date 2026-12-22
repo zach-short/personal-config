@@ -31,7 +31,6 @@ const DONE_ROW = '| 1 | Scaffold it | `DONE — HANDOFF 1` | Default | A | — |
 
 const SECTION = ['### 2. Build the importer', '', '*Opened 2026-09-15.*', '', 'Do the thing.'];
 
-/** Throwing beats a non-null assertion: a parse that returned nothing fails as a parse. */
 function parsed(text: string): Board {
   const board = parseBoard(text);
   if (!board) throw new Error('no board table in this fixture');

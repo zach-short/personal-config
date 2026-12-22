@@ -1,9 +1,3 @@
-/**
- * `setup` inside the frame, for a bare `personal-config` (bare-command-home Phase 2). The phases,
- * back, resume and the write path are `setup`'s own: this module is only a `Prompter` pair that
- * draws each question as a whole screen through `@clack/core`, and a sink that turns what `setup`
- * says between questions into the next panel's text (BD-4, BD-5).
- */
 import type { Readable, Writable } from 'node:stream';
 import {
   ConfirmPrompt,
@@ -41,7 +35,6 @@ import {
 import type { AnswerValue, Question, RepoScan } from './types.ts';
 import { clearScreen, drawScreen, setSink, short } from './ui.ts';
 
-/** D3's rail, in the order `setup` walks it. */
 export const SETUP_STEPS = [
   'About you',
   'Where your repos are',
@@ -55,16 +48,10 @@ export const SETUP_STEPS = [
 
 const STEP = { you: 0, where: 1, pick: 2, repo: 3, practices: 4, review: 5, write: 6, done: 7 };
 
-/**
- * One run's rail and where each screen sits on it. `setup` is one flow; `global` and `profile`
- * are others, drawn by the same prompters, so every command that asks looks the same.
- */
 export type Flow = {
   view: View;
   steps: string[];
-  /** The step a question is drawn on. */
   stepOf: (question: Question) => number;
-  /** The step whose questions are asked once per picked target, or `null` where none are. */
   repo: number | null;
   pick: number;
   review: number;
@@ -96,10 +83,8 @@ export const SETUP_FLOW: Flow = {
   ],
 };
 
-/** One row of a frame menu: what it returns, what it says, and the line under it when focused. */
 export type MenuItem = { value: string; label: string; hint?: string };
 
-/** The questions a command asks that are not in the catalog: a menu, a name, a step change. */
 export type FrameMenu = {
   choose: (ask: string, items: MenuItem[], initial?: string) => Promise<string>;
   text: (
@@ -110,16 +95,10 @@ export type FrameMenu = {
       validate?: (v: string) => string | null;
     },
   ) => Promise<string>;
-  /** Several rows, `ticked` checked to start; an empty choice is allowed. */
   many: (ask: string, items: MenuItem[], ticked: string[]) => Promise<string[]>;
-  /**
-   * Moves the rail to a step, for a screen no question would have moved it to. It also starts a
-   * fresh batch confirm, so a command that writes more than once draws each write step.
-   */
   at: (step: number) => void;
 };
 
-/** Where the frame reads keys and draws, and how big that is. A test passes its own streams. */
 export type FrameIo = {
   input: Readable;
   output: Writable;
@@ -130,11 +109,8 @@ export type FrameIo = {
 
 export type SetupFrame = {
   menu: FrameMenu;
-  /** Asks `setup`'s questions. `runSetup` wraps it in `checkpointing()`, as it does clack's. */
   ask: Prompter;
-  /** Answers `confirmBatch()`: the review step. */
   confirm: Prompter;
-  /** Runs `setup` with the sink set, and draws the last screen when it returns. */
   run: (setup: () => Promise<number>) => Promise<number>;
 };
 
@@ -148,11 +124,9 @@ type RepoCount = { names: string[]; index: number; firstId: string | null; after
 type State = {
   io: FrameIo;
   flow: Flow;
-  /** What `setup` said since the last panel that showed it, one line per entry. */
   notes: string[];
   step: number;
   repo: RepoCount;
-  /** How many times the batch confirm has been answered: the second one is the write (BD-6). */
   confirms: number;
   wrote: boolean;
 };
@@ -327,7 +301,6 @@ function frameMenu(state: State): FrameMenu {
   };
 }
 
-/** Below a panel's floor the frame cannot draw, so the step is asked as `setup` asks it (BD-10). */
 function narrow(state: State): boolean {
   return state.io.size().columns < PANEL_MIN + 4;
 }
@@ -353,7 +326,6 @@ function countRepo(repo: RepoCount, id: string): void {
   }
 }
 
-/** The `Read more…` loop, as `askChoice` runs it: the long form, then the same question again. */
 async function askQuestion(
   state: State,
   question: Question,
@@ -400,10 +372,6 @@ const READ_HINTS: readonly Hint[] = [
   ['enter', 'back to the question'],
 ];
 
-/**
- * A multiselect starts with its default ticked, so enter takes the default as it does on every
- * other kind (BD-12). `setup`'s clack multiselect starts empty; that screen is unchanged.
- */
 async function askChoice(
   state: State,
   question: Question,
@@ -527,10 +495,6 @@ function streams(state: State): { input: Readable; output: Writable } {
   return { input: state.io.input, output: state.io.output };
 }
 
-/**
- * One prompt as one screen. What it showed of `setup`'s notes has been read once it is
- * answered, so they go; a cancel leaves through the one cancel path `setup` has.
- */
 async function shown<T>(state: State, prompt: Prompt<T>): Promise<T> {
   clearScreen(state.io.output);
   const value = await prompt.prompt();
@@ -539,16 +503,11 @@ async function shown<T>(state: State, prompt: Prompt<T>): Promise<T> {
   return value as T;
 }
 
-/** The sink goes back before the message, so `cancelRun()`'s words reach the terminal. */
 function leave(): never {
   setSink(null);
   return cancelRun();
 }
 
-/**
- * A text the panel cannot hold, read a line at a time. Up and down move it; with `answers`, left
- * and right move between yes and no, and `y` or `n` answers at once, as a clack confirm does.
- */
 class ScrollPrompt extends Prompt<boolean> {
   offset = 0;
 
@@ -598,11 +557,6 @@ async function scroll(state: State, title: string, text: string): Promise<void> 
   state.notes = notes;
 }
 
-/**
- * The review step (BD-5): the preview `finish()` said, and any diffs `confirmBatch()` noted, in
- * a scroll view above the confirm. The notes stay for the second confirm; after the write
- * confirm, what `setup` says next is the run's result.
- */
 async function review(state: State, message: string, fallback: boolean): Promise<boolean> {
   if (narrow(state)) return flushed(state, () => clackPrompter().confirm(message, fallback));
   state.step = state.flow.review;
@@ -652,10 +606,6 @@ function reviewScreen(state: State, message: string, window: string[], yes: bool
   );
 }
 
-/**
- * `commitPlan()` reports nothing until it returns (F6), so the write step is one screen, drawn
- * when the write is confirmed and replaced by the done screen when `setup` returns (BD-6).
- */
 function startWrite(state: State, message: string): void {
   state.wrote = true;
   state.notes = [];
@@ -675,7 +625,6 @@ function startWrite(state: State, message: string): void {
   drawScreen(draw(state, flow.write, body, []), state.io.output);
 }
 
-/** D4's six log lines: the last of what the write said, then where to go next (BD-11). */
 function doneScreen(state: State): string {
   const { paint } = state.io;
   const { flow } = state;
@@ -696,7 +645,6 @@ function doneScreen(state: State): string {
   );
 }
 
-/** A run that ends without writing (declined, already current) leaves its own words on screen. */
 function endScreen(state: State): string {
   const { paint } = state.io;
   const said = trimmed(state.notes);
@@ -726,7 +674,6 @@ type Ask = {
   hints: readonly Hint[];
 };
 
-/** A question's panel: the step, `setup`'s notes, the question, its options and the focused hint. */
 function screen(state: State, spec: Ask): string {
   const { paint } = state.io;
   const width = inner(state);
@@ -746,7 +693,6 @@ function screen(state: State, spec: Ask): string {
   );
 }
 
-/** The repo's name beside its step, from the picked list (BD-7). */
 function stepTitle(state: State): string {
   const title = state.flow.steps[state.step] ?? '';
   if (state.step !== state.flow.repo) return title;
@@ -754,10 +700,6 @@ function stepTitle(state: State): string {
   return name === undefined ? title : `${title} · ${name}`;
 }
 
-/**
- * Everything that fits, in this order of giving way: `setup`'s notes keep their last lines, then
- * the option list is windowed round the cursor. The question itself is never cut.
- */
 function fitted(
   state: State,
   top: string[],
@@ -791,7 +733,6 @@ function around(list: string[], cursor: number, room: number): string[] {
   return list.slice(start, start + room);
 }
 
-/** The panel's text rows: the terminal less the header, the box's four and the key hints. */
 function bodyRoom(state: State): number {
   return Math.max(state.io.size().rows - 9, 6);
 }

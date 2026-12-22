@@ -1,8 +1,3 @@
-/**
- * Standard §0.2 for the code standard: a repo that already keeps one under another name keeps
- * that name. Found 2026-09-29 — `setup` wrote `docs/conventions-typescript.md` beside this repo's
- * own `docs/conventions-ts.md`, leaving two TypeScript standards.
- */
 import { describe, expect, test } from 'bun:test';
 import { rename } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -60,7 +55,6 @@ describe('an adopted code standard', () => {
         expect(router(files)).toContain('`docs/conventions-ts.md`');
         expect(router(files)).not.toContain('conventions-typescript.md');
 
-        // Unstamped, so the stamp guard leaves it as the person wrote it.
         await commitPlan(await resolvePlan(files));
         expect(await Bun.file(join(dir, 'docs/conventions-ts.md')).text()).toBe(HAND_WRITTEN);
         expect(await Bun.file(join(dir, 'docs/conventions-typescript.md')).exists()).toBe(
@@ -80,7 +74,6 @@ describe('an adopted code standard', () => {
 
   test('a stamped file under the adopted name is the one planned, and an edit to it is kept', async () => {
     await inRepo({ 'package.json': '{}\n' }, async (dir) => {
-      // A file this tool wrote and stamped, since renamed by the person and then edited.
       await commitPlan(await resolvePlan(await planFor(dir)));
       const generated = await Bun.file(join(dir, 'docs/conventions-typescript.md')).text();
       await rename(
@@ -90,8 +83,6 @@ describe('an adopted code standard', () => {
       const edited = `${generated}\nedited\n`;
       await Bun.write(join(dir, 'docs/conventions-ts.md'), edited);
 
-      // Until record-overwrite (2026-10-16) the edit was replaced by the render; now a file that
-      // no longer matches what this tool wrote is left alone, under its adopted name.
       const second = await resolvePlan(await planFor(dir));
       const adopted = second.find((c) => c.file.path === join(dir, 'docs/conventions-ts.md'));
       expect(adopted?.guard).toBe('edited');

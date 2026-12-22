@@ -16,7 +16,6 @@ export function answer(ctx: RenderContext, key: string, fallback = ''): string {
   return typeof value === 'string' ? value : fallback;
 }
 
-/** Every planned file goes through here, so nothing can be written without a stamp. */
 export function planned(
   ctx: RenderContext,
   path: string,
@@ -42,10 +41,6 @@ export function planned(
   };
 }
 
-/**
- * A file that is an input to rendering rather than an output of it, such as a saved profile:
- * no stamp, as `config.json` carries none, and still previewed, backed up and undoable.
- */
 export function plannedRecord(path: string, label: string, contents: string): PlannedFile {
   return { path, label, strategy: 'overwrite', contents };
 }
@@ -86,12 +81,6 @@ export function edit(path: string, label: string, contents: string): PlannedFile
   return { path, label, contents, strategy: 'overwrite' };
 }
 
-/**
- * The three track axes (setup-tracks `DESIGN.md` D1, D4), read as answers and never as a
- * hardcoded name. An absent answer reads as the behaviour at 0.2.5 — `code`, `full`, git —
- * which is DIAL-7's rule restated at the one place a renderer meets it: a profile stored before
- * the questions existed must render exactly what it rendered then.
- */
 export type Track = {
   workKind: 'code' | 'non-code';
   weight: 'full' | 'light';
@@ -106,38 +95,20 @@ export function trackOf(ctx: RenderContext): Track {
   };
 }
 
-/**
- * D3 and D6 share one predicate. Non-code work gets the short standard because the long one is
- * written for a programmer even where it is domain-neutral (D3); a light setup gets it because
- * the long one costs 40–80k of context to adopt (D6). Either answer alone is enough, and the
- * shorter router goes with it: the full router's first line sends the reader to a code standard,
- * and its sections are stack, architecture and gate commands.
- */
 export function isShortTrack(ctx: RenderContext): boolean {
   const track = trackOf(ctx);
   return track.workKind === 'non-code' || track.weight === 'light';
 }
 
-/** D9: light writes a ledger and no board. Non-code + full keeps both (§3.1). */
 export function hasBoard(ctx: RenderContext): boolean {
   return trackOf(ctx).weight === 'full';
 }
 
-/**
- * The shape the work record takes. Profile P — one folder per effort, `SCOPE → DESIGN → PLAN →
- * RUNTIME-PASS` behind two gates — is machinery the short standard does not describe and a
- * ≤200-line document could not carry, so on the short track the answer `folders` renders as a
- * ledger. The alternative was a `docs/incomplete/README.md` citing "Part 2.2" of a standard with
- * no Part 2.2: a document that renders clean and is wrong for its reader. A build-level call
- * taken in item 44 (2026-09-19), reversible here; the honest fix is to stop asking
- * `work-profile` on this track, which is a catalog change and not a renderer's.
- */
 export function workRecordShape(ctx: RenderContext): WorkProfile {
   if (isShortTrack(ctx)) return 'ledger';
   return ctx.repo?.workProfile ?? 'ledger';
 }
 
-/** The ledger and board filenames, honouring an adopted file's name (standard §0.2). */
 export function ledgerFile(ctx: RenderContext): string {
   return ctx.repo?.scan.ledgerDoc ?? DEFAULT_DOC_NAMES.ledger;
 }
@@ -146,13 +117,6 @@ export function boardFile(ctx: RenderContext): string {
   return ctx.repo?.scan.boardDoc ?? DEFAULT_DOC_NAMES.board;
 }
 
-/**
- * Untracked is the one mode with filenames of its own; `tracked` and a folder's `n/a` (DIAL-11)
- * both take the plain names. A folder has no `.git`, so nothing about it is untracked — it is
- * simply the person's own, which is why `planRepo` records it `owned` — and until 2026-09-19
- * these tested `=== 'tracked'`, which planned a `CLAUDE.local.md` and an `AGENT-PRACTICES.local.md`
- * for a directory that is nobody else's (HANDOFF 49, left owed to item 44).
- */
 export function routerFile(ctx: RenderContext): string {
   return ctx.repo?.trackMode === 'untracked' ? 'CLAUDE.local.md' : 'CLAUDE.md';
 }
@@ -163,7 +127,6 @@ export function standardPath(ctx: RenderContext): string {
     : 'docs/AGENT-PRACTICES.md';
 }
 
-/** The code standard for one language, honouring an adopted file's name (standard §0.2). */
 export function conventionsPath(ctx: RenderContext, language: string): string {
   return ctx.repo?.scan.conventionsDocs[language] ?? `docs/conventions-${language}.md`;
 }
@@ -172,12 +135,10 @@ export function projectName(ctx: RenderContext): string {
   return ctx.repo?.scan.name ?? 'your project';
 }
 
-/** The proof line (D7), in the owner's words; empty until they have written one. */
 export function proofLine(ctx: RenderContext): string {
   return answer(ctx, 'proofLine').trim();
 }
 
-/** What the agent must not read or copy (D23); empty is a complete answer, not a missing one. */
 export function offLimits(ctx: RenderContext): string {
   return answer(ctx, 'offLimits').trim();
 }

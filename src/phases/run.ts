@@ -3,11 +3,6 @@ import { storedProfileDefault } from '../lib/stored-profile-defaults.ts';
 import type { Answers, Config, Phase, Question } from '../lib/types.ts';
 import { askable, questionsFor } from '../questions/index.ts';
 
-/**
- * One runner for every phase. A question's default comes from the merged config by its
- * `configKey`, and its answer goes back to the same key — so `--yes` and an interactive run
- * produce identical output from identical inputs, which is what makes the wizard testable.
- */
 export async function askPhase(
   phase: Phase,
   prompter: Prompter,
@@ -21,12 +16,6 @@ export async function askPhase(
     .filter((q) => (only ? only.includes(q.id) : true))
     .filter((q) => !skip?.includes(q.id));
 
-  // The trail is every index actually asked, in order, and it is what `← back` walks. A plain
-  // `index - 1` would be wrong: a question skipped by its `when` was never asked, so stepping
-  // onto it would show the person a question they have not seen as the one they came from.
-  // An empty trail is also exactly the test for "this phase's first question", which is where
-  // `← back` is deliberately not offered — `askPhase` is called once per phase and knows
-  // nothing about the phase before it, so there is nowhere for it to go.
   const trail: number[] = [];
 
   for (let index = 0; index < scoped.length; ) {

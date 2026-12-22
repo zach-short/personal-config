@@ -1,11 +1,3 @@
-/**
- * A re-render of `.personal-config.json` keeps the keys no question asks for. On 2026-10-16
- * `init . --yes --force` wrote `"gateCommand": ""` over a hand-set command, which silently turns
- * the completion gate off, and board item 94 saw `archiveHome: ""` after a `setup` run the same
- * way. `itemsDir` and `ledgerFrozenAt` already survived; they are here so they keep doing so.
- *
- * The real bin in a child process, with `HOME` and the target both temp directories (`X2`).
- */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';

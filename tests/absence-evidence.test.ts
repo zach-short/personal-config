@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test';
 import { absenceEvidence } from '../src/doctor/rules/absence-evidence.ts';
 import type { Doc } from '../src/doctor/scan.ts';
 
-/** R4 — an absence is only a fact when the search that produced it is beside it. */
 function ledger(text: string): Doc {
   return {
     path: 'HANDOFF.md',

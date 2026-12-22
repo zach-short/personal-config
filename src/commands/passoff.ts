@@ -45,22 +45,11 @@ const USAGE = [
  */
 export const PASSOFF_JSON_SCHEMA = 1;
 
-/** The one phrase both the writer and the idempotence check look for. */
 const CLAIM_MARK = 'Claimed `IN FLIGHT`';
 
-/**
- * The lock file a claim holds beside the board, from its read of the board to its last write.
- * Present only while a claim runs; a crash leaves it, and the next claim reads the pid in it and
- * takes it over when that process is gone (`src/lib/lock.ts`).
- */
 const CLAIM_LOCK = '.personal-config.claim.lock';
 
-/**
- * The board and, on a 2.0.0 repo, the items folder beside it (per-item-board `DESIGN.md` D1).
- * `items` is empty on a 1.x repo, and every item is then read from its board section (D12).
- */
 type Loaded = {
-  /** Where `.personal-config.json` is; the board is read from `DocRoots.docs` (`doc-roots.ts`). */
   config: string;
   path: string;
   text: string;
@@ -84,8 +73,6 @@ export async function runPassoff(cli: Cli): Promise<number> {
     if (typeof loaded === 'string') return refuse(loaded, cli.json);
     return sub === 'next' ? printNext(loaded, cli.json) : printShow(loaded, argument, cli.json);
   }
-  // The board is read inside the lock, so what a claim compares against is what it writes over.
-  // Two claims at once used to both pass every check and both write (30 of 30 runs, 2026-10-16).
   return withLock(join(roots.docs, CLAIM_LOCK), async () => {
     const loaded = await loadBoard(roots);
     return typeof loaded === 'string' ? refuse(loaded) : claim(cli, loaded, argument);
@@ -108,11 +95,6 @@ async function loadBoard({ config, docs }: DocRoots): Promise<Loaded | string> {
   return { config, path, text, board, itemsDir, items: await listItems(itemsDir) };
 }
 
-/**
- * The next `OPEN` row in board order, with its prompt. Board order is the answer rather than any
- * ranking of ours: items inside a lane are serial because each changes the shape the next builds
- * on (§2.1), and nothing in the row says which of two lanes matters more.
- */
 async function printNext(loaded: Loaded, json: boolean): Promise<number> {
   const { path, board } = loaded;
   const open = board.rows.filter((row) => row.status === 'OPEN');
@@ -134,7 +116,6 @@ async function printNext(loaded: Loaded, json: boolean): Promise<number> {
   return 0;
 }
 
-/** The row, its warnings and its prompt: what `next` prints for the next row and `show` for any. */
 function printRow(loaded: Loaded, row: BoardRow): void {
   say(summary(loaded.board, row));
   for (const line of warnings(loaded.board, row)) say(line);
@@ -143,7 +124,6 @@ function printRow(loaded: Loaded, row: BoardRow): void {
     say(`\nTo take it: \`personal-config passoff claim ${row.number}\``);
 }
 
-/** Any row by its number, whatever its status: reading a row claims nothing. */
 function printShow(loaded: Loaded, number: string | undefined, json: boolean): number {
   if (number === undefined) return refuse(USAGE, json);
   const row = rowByNumber(loaded.board, number);
@@ -158,13 +138,8 @@ function noSuchRow(board: Board, number: string): string {
   return `No item ${number} on the board. It has: ${board.rows.map((r) => r.number).join(', ')}.`;
 }
 
-/** The next free number, and whether the archive that bounds it was read. */
 type Free = { next: number; archiveRead: boolean };
 
-/**
- * D16: a closed row leaves the table at the fold, so the board alone no longer knows every
- * number taken. Answered only on a 2.0.0 repo; a 1.x board's highest row is the answer, as it was.
- */
 async function nextFree({ config, board, itemsDir, items }: Loaded): Promise<Free | null> {
   if (!hasItemsFolder(itemsDir)) return null;
   const { archived } = await loadItemContext(config, basename(itemsDir));
@@ -264,8 +239,6 @@ function nothingOpen(board: Board, path: string): number {
 }
 
 function summary(board: Board, row: BoardRow): string {
-  // Printed as written, including a dash's parenthetical: `— (item 3 done, HANDOFF 6)` is a
-  // note to the reader even though `isEmptyCell` correctly says it names no blocker.
   const at = (column: number) => stripTypography(cellAt(row.cells, column)) || '—';
   return [
     `item ${row.number} — ${task(board, row)}`,
@@ -288,12 +261,6 @@ function warnings(board: Board, row: BoardRow): string[] {
   return [...held, ...collisions(board, row)];
 }
 
-/**
- * §2.1's collision check, which is the whole reason the column exists: two items naming the same
- * file do not run at the same time, whatever their lanes say. Checked against what is `IN FLIGHT`
- * rather than against every open item, because an open item nobody is running collides with
- * nothing yet.
- */
 function collisions(board: Board, row: BoardRow): string[] {
   return collidingRows(board, row).map(
     ({ number, files }) =>
@@ -303,7 +270,6 @@ function collisions(board: Board, row: BoardRow): string[] {
 
 type Collision = { number: string; files: string[] };
 
-/** The in-flight rows this one shares a file with, and the files, for the text and the JSON. */
 function collidingRows(board: Board, row: BoardRow): Collision[] {
   const mine = cellAt(row.cells, board.columns.files);
   return board.rows
@@ -314,10 +280,6 @@ function collidingRows(board: Board, row: BoardRow): Collision[] {
     });
 }
 
-/**
- * The item's own file when it has one, with its path, so a session knows which one file to open;
- * otherwise its section below the board (D12). Both come through `itemText`, the one reader.
- */
 function prompt(loaded: Loaded, row: BoardRow): string {
   const found = promptOf(loaded, row);
   if (!found) {
@@ -328,7 +290,6 @@ function prompt(loaded: Loaded, row: BoardRow): string {
     : [`From ${short(found.file)}:`, '', found.text].join('\n');
 }
 
-/** The prompt's text, and its item file's path when it has one rather than a board section. */
 function promptOf(
   { text, items, itemsDir }: Loaded,
   row: BoardRow,
@@ -338,8 +299,6 @@ function promptOf(
   if (item.from === 'file') {
     return { file: join(itemsDir, item.name), text: item.text.replace(/\n+$/, '') };
   }
-  // The section runs to the next heading, which on a board means it swallows the `---` rule
-  // between items. Printing it would read as part of the prompt.
   return { file: null, text: item.text.replace(/\s*\n-{3,}\s*$/, '').replace(/\n+$/, '') };
 }
 
@@ -356,8 +315,6 @@ async function claim(cli: Cli, loaded: Loaded, number: string | undefined): Prom
     })),
   );
   if (changes.length === 0) return refuse('nothing to write.');
-  // A guard that keeps a file the claim edited would leave the board saying one thing and the
-  // item file another, with "Claimed" printed over it; the refusal names the file instead.
   const kept = targets.find((target, index) => {
     const change = changes[index];
     return target.edits.length > 0 && change !== undefined && !willWrite(change);
@@ -399,16 +356,8 @@ function claimable(board: Board, number: string, force: boolean): BoardRow | str
     : row;
 }
 
-/** Where a line changed, and to what. */
 type Edit = { line: number; before: string | null; after: string };
 
-/**
- * The preview the confirm sits behind, written by the command rather than by `renderDiff`.
- * The generic diff trims a shared head and tail and prints everything between, and these two
- * edits are four hundred lines apart on a real board — so it would print four hundred lines of
- * removal and cap out before reaching the additions. The command knows exactly which two lines
- * it touched; nothing here has to be inferred.
- */
 function preview(path: string, edits: Edit[]): string {
   return [
     `--- ${short(path)}`,
@@ -420,19 +369,8 @@ function preview(path: string, edits: Edit[]): string {
   ].join('\n');
 }
 
-/** One file a claim writes: what was read, what it becomes, and the lines that changed. */
 type Target = { path: string; label: string; before: string; after: string; edits: Edit[] };
 
-/**
- * Two edits, both minimal: the status cell, and a dated line under the item's heading. The date
- * cannot go in the status cell — §2.3 allows the six words "and no others", so `IN FLIGHT
- * 2026-09-15` is a status `doctor` rejects — and it cannot go in the prompt, which is not edited
- * after it is written (§2.1). The heading's own blockquote is where this board already records a
- * status change, which is why a claim goes there too.
- *
- * On a 2.0.0 repo the heading is the item file's first line, so the note goes there and the
- * board gets the status cell alone (per-item-board `DESIGN.md` §4.1, §4.5).
- */
 function claimed(loaded: Loaded, row: BoardRow): Target[] {
   const { path, text, board, items, itemsDir } = loaded;
   const lines = text.split('\n');
@@ -453,7 +391,6 @@ function claimed(loaded: Loaded, row: BoardRow): Target[] {
   return [boardOnly, noteInFile(join(itemsDir, item.name), item.text)];
 }
 
-/** A 1.x board: the status cell and the note both land in the board (D12). */
 function noteInSection(
   path: string,
   before: string,
@@ -475,17 +412,12 @@ function noteInSection(
   };
 }
 
-/** A 2.0.0 item: the note goes under the file's `# <n>.` line, which is its line 1. */
 function noteInFile(path: string, before: string): Target {
   const lines = before.split('\n');
   const note = before.includes(CLAIM_MARK) ? { lines, edits: [] } : claimNote(lines, 1);
   return { path, label: 'item file', before, after: note.lines.join('\n'), edits: note.edits };
 }
 
-/**
- * The note under the heading at 1-based line `heading`. That line number, as an index, is
- * already the line after it, so the blank and the note go there, above whatever follows.
- */
 function claimNote(lines: string[], heading: number): { lines: string[]; edits: Edit[] } {
   const note = `> **${CLAIM_MARK} ${today()}.**`;
   return {
@@ -498,7 +430,6 @@ function guardOf(changes: Awaited<ReturnType<typeof resolvePlan>>, target: Targe
   return changes.find((change) => change.file.path === target.path)?.guard ?? 'unchanged';
 }
 
-/** With `--json` a refusal goes to stderr, so stdout holds the object or nothing. */
 function refuse(message: string, json = false): number {
   if (json) sayError(message);
   else say(message);

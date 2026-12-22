@@ -3,39 +3,12 @@ import type { ConventionRule, PracticeArea, Question } from '../lib/types.ts';
 type Pair = { correct: string; incorrect: string };
 type PairsByLanguage = Record<string, Pair>;
 
-/**
- * Every seeded rule is tagged *review*, and none is tagged *lint*, *gate* or *CI*.
- *
- * §8.1 says the tag is what tells a reader whether a clean run means anything — so a tag is a
- * claim about tooling, and this wizard configures no linter, no type gate and no CI job. `E1`,
- * `F1`, `I1`, `D1` and `S1` claimed *lint* and `T1` and `X1` claimed *CI* until 2026-09-15,
- * which made a clean run read as evidence it was not.
- *
- * Deriving the tag from `scan.hasCi` was the alternative and is no better: a repo having *a* CI
- * job says nothing about whether that job enforces *this* rule, so it trades one unearned claim
- * for a subtler one. Promote a rule by hand — the generated file says so at the top — once you
- * have configured something that actually catches it.
- */
 const SEEDED: ConventionRule['enforcement'] = 'review';
 
-/** Falls back to the generic pair so a language we have no real example for says nothing false. */
 function pairFor(pairs: PairsByLanguage, language: string): Pair | null {
   return pairs[language] ?? pairs.generic ?? null;
 }
 
-/**
- * Every area in this file is a rule about source code, and every one of them renders into
- * `docs/conventions-<language>.md`. So the condition is applied here, once, rather than copied
- * onto eleven questions: an area added to this file later cannot forget it.
- *
- * The judgement is per question and was made from the options, not the title — `file-naming`
- * ("How are files and folders named?") reads domain-neutral until you read its options, which
- * are kebab-case in TypeScript and initialisms in Go, and `test-policy` reads like a general
- * proof obligation until you read its options, which are `foo.test.ts` and `func TestApplyTax`.
- * Someone doing non-code work answers neither. What they still get asked is
- * `src/questions/practices-policy.ts`, which is unconditioned because copy registers and
- * drive-by fixes are true of a chapter and a spreadsheet as much as of a diff.
- */
 function question(
   id: string,
   ask: string,

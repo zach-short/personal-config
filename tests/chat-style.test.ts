@@ -1,15 +1,3 @@
-/**
- * write-doc-ste Phase 1: the `chat-style` question and `~/.claude/rules/language-style.md`.
- *
- * Three promises from `docs/incomplete/write-doc-ste/DESIGN.md`. D2: every track and both weights
- * are asked, and `ste` writes the rule while `none` writes nothing. D4: an absent answer reads
- * `ste` in the wizard's default *and* in the renderer's own fallback, because `doctor` renders
- * from saved answers without the wizard (`src/doctor/rerender.ts`). D3 and BD-3: the rule carries
- * the irony and litotes line and names no style file.
- *
- * Every negative case is rendered with the answers that would otherwise produce the file, so a
- * renderer that wrote it unconditionally fails here rather than passing on what is present.
- */
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { catalogPath } from '../src/lib/catalog.ts';
@@ -43,7 +31,6 @@ async function rule(answers: Answers): Promise<PlannedFile | undefined> {
   return files.find((f) => f.path === RULE);
 }
 
-/** The rule's text with its line wrapping undone, so an assertion does not pin where it wraps. */
 function flat(file: PlannedFile | undefined): string {
   return (file?.contents ?? '').replace(/\s+/g, ' ');
 }
@@ -92,7 +79,6 @@ describe('D4: an absent answer reads ste, wherever it is read', () => {
     expect(storedProfileDefault('chatStyle')).toBeNull();
   });
 
-  /** G12: the site's `defaultAnswer` reads `recommended` and nothing else. */
   test('the terminal and the site start on the same answer', async () => {
     const catalog = (await Bun.file(catalogPath()).json()) as Catalog;
     const onSite = catalog.questions

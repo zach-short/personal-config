@@ -5,8 +5,6 @@ import { cleanup, tempDir, testConfig } from './helpers.ts';
 
 const EXPECTATION = { standardVersion: '1.0.0', config: testConfig() };
 
-/** Same scratch tree HANDOFF 16 hit the bug on: an index citing the folder it indexes, plus an
- * in-tree doc citing the same name from outside the archive. */
 async function scratchArchive(): Promise<string> {
   const dir = await tempDir();
   await Bun.write(
@@ -63,10 +61,6 @@ describe('§7 — archived citations answer the same regardless of root spelling
   });
 });
 
-/**
- * Per-item-board D15. Closed item files land in the archive's items folder, which mirrors the
- * live one; counted as a moved name, it made every live mention of the word a finding (G36).
- */
 async function archiveWithItems(config?: unknown): Promise<string> {
   const dir = await tempDir();
   if (config !== undefined) {

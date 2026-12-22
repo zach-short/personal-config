@@ -8,8 +8,6 @@ export const meta = {
   ],
 }
 
-// B7: args.items was read unguarded; a missing or JSON-stringified args crashed on ITEMS.length
-// with no usable message.
 const ITEMS = args && Array.isArray(args.items) ? args.items : null;
 if (!ITEMS || ITEMS.length === 0) {
   throw new Error(
@@ -106,9 +104,6 @@ function triagePrompt(item) {
     'Read the items full prompt below, and re-verify its load-bearing claims against the real repo state rather than trusting them on sight (R3).',
     'Say whether it still carries a genuine open decision that only the repos owner can make.',
     '',
-    // B6: this rule used to be flat -- "an Ask-before-building section counts as blocked" -- so an
-    // item whose owner had since answered that section, in writing, directly underneath it was
-    // blocked all over again on the next sweep. That is what happened to item 38.
     'An explicit Ask-before-building section counts as blocked ONLY if the prompt does not already record the owners answer.',
     'If the prompt carries a recorded decision that resolves that section -- a "Decided <date>, <owner>" line, or equivalent -- then the decision stands and the item is NOT blocked. Report it as clear to build, and say which decision you are relying on.',
     'A build-level judgment call an engineer can reasonably make alone does not count as blocked - do not invent a blocker where the prompt already made the call.',
@@ -128,15 +123,8 @@ function buildPrompt(item) {
     '',
     'Additional instructions for this run:',
     'Work only inside your isolated worktree.',
-    // B10: the last run's auditor had to discover this for itself. Your worktree branches from the
-    // last COMMIT, so uncommitted work sitting in the main checkout is not here and you must not
-    // assume it is. If your change touches a file that main has uncommitted edits to, say so in
-    // leftOwed -- landing it is a manual reconciliation the owner does, not you.
     'Your worktree branches from committed HEAD. Any uncommitted work in the main checkout is NOT present here.',
     'If a file you touch also has uncommitted edits in the main checkout, name it in leftOwed as needing manual reconciliation.',
-    // Untracked files are absent from a worktree entirely. An item that asks you to append to one
-    // (a ledger, a board) cannot be done here -- write the exact text you would have appended into
-    // leftOwed instead of inventing a file, and say which file it belongs in.
     'Files untracked in git do not exist in your worktree at all. If the item asks you to append to one, do NOT create it: put the exact text you would have appended into leftOwed, naming the file it belongs in.',
     'If the item prompt records an owner decision, implement exactly that decision - not your own preference, even if you would have chosen differently.',
     'Before you finish, run: git rev-parse --show-toplevel  -- and report that value as worktreePath.',
@@ -231,8 +219,6 @@ const triageResults = await parallel(
   )
 );
 
-// B1: parallel() resolves a thrown thunk to null. The old loop went straight to t.triage and died
-// with a TypeError on the whole sweep if a single triage agent errored out.
 const triaged = triageResults.map((t, i) => (t ? t : { ...ITEMS[i], triage: null }));
 
 const blocked = [];
@@ -254,18 +240,6 @@ for (const t of triaged) {
   }
 }
 
-// B3/B4/B9. Every build runs in its OWN worktree cut from main, so a dependent item cannot see its
-// dependency's output even when a lane orders them one after the other. Lane sequencing was an
-// illusion of ordering: the only thing that actually makes a dependency visible to its dependent is
-// LANDING it in main between sweeps. So an item is deferred whenever any item it waits on appears
-// anywhere in this sweep -- ready, deferred or blocked alike.
-//
-// A dependency that is NOT in this sweep is presumed already landed and defers nothing; the old
-// code had this backwards and would defer an item whose dependency had shipped weeks ago.
-//
-// This one rule subsumes what used to be two separate passes: the fixed point over transitively
-// deferred dependencies, and the cross-lane check that stopped an item being built twice in two
-// concurrent worktrees. Neither can arise once no ready item has an in-sweep dependency at all.
 const inSweep = new Set(ITEMS.map((i) => i.id));
 const blockedIds = new Set(blocked.map((b) => b.id));
 const deferred = [];
@@ -296,10 +270,6 @@ log(
 for (const b of blocked) log(`  blocked: ${b.id} - ${b.title}`);
 for (const d of deferred) log(`  deferred: ${d.id} - waits on ${d.unmet.join(', ')} (${d.reason})`);
 
-// There is deliberately no dependency sort here any more. Nothing in `ready` waits on anything
-// else in this sweep -- the pass above guarantees it -- so ordering within a lane would be sorting
-// by a relation that no longer holds between any two of them. Lanes still exist to serialize items
-// that touch the same area of the codebase, which is what they were actually for.
 const lanes = {};
 ready.forEach((item) => {
   const lane = item.lane || 'A';
@@ -319,7 +289,6 @@ const laneResults = await parallel(
   })
 );
 
-// B8: a lane whose thunk threw came back as null and went into results as a null entry.
 const results = laneResults.filter(Boolean).flat().filter(Boolean);
 
 return {

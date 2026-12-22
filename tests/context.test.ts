@@ -21,7 +21,6 @@ function usageLine(input: number, creation: number, read: number, text = 'hello'
   });
 }
 
-/** Plants a transcript where the harness would write one, under a redirected `$HOME`. */
 async function plant(home: string, cwd: string, name: string, lines: string[], at: Date) {
   const dir = join(home, '.claude', 'projects', projectSlug(cwd));
   await mkdir(dir, { recursive: true });
@@ -31,11 +30,6 @@ async function plant(home: string, cwd: string, name: string, lines: string[], a
   return path;
 }
 
-/**
- * `process.cwd()` in the spawned CLI is the *resolved* path, and on macOS a temp directory
- * reaches it through a symlink (`/var` → `/private/var`). Resolving here is what makes the
- * planted transcript land under the slug the command will actually compute.
- */
 async function repoDir(): Promise<string> {
   return realpath(await tempDir('pc-repo-'));
 }

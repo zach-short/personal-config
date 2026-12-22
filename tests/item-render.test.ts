@@ -17,11 +17,6 @@ import {
   testScan,
 } from './helpers.ts';
 
-/**
- * Per-item-board Phase 5: what `setup` writes for a new repo (`DESIGN.md` §4.1 to §4.3, §4.6),
- * and what it must not write into a repo that already keeps a board (D12) or has migrated (D5).
- */
-
 const FULL: Answers = {
   ...DEFAULT_ANSWERS,
   hooks: 'both',
@@ -61,7 +56,6 @@ describe('a new repo on the full track gets the 2.0.0 board', () => {
     const item = file(files, ITEM);
     expect(item).toBeDefined();
     expect(item?.contents.split('\n')[0]).toMatch(/^# 1\. /);
-    // D7 puts the number on line one, and a stamp is a line one.
     expect(readStamp(item?.contents ?? '')).toBeNull();
   });
 
@@ -84,7 +78,6 @@ describe('a new repo on the full track gets the 2.0.0 board', () => {
   test('passes: the config names the folder and freezes a log that has no steps', async () => {
     const saved = config(await render(FULL));
     expect(saved.itemsDir).toBe('passoff');
-    // Without it `handoff step` offers step 1, and `fold ledger` never folds the log.
     expect(saved.ledgerFrozenAt).toBe(0);
   });
 
@@ -114,7 +107,6 @@ describe('a new repo on the full track gets the 2.0.0 board', () => {
 
   test('passes: an adopted board name gives its own folder (D7)', async () => {
     const files = await render(FULL, testRepoPlan({ scan: testScan({ boardDoc: 'NEXT.md' }) }));
-    // An adopted board is a board on disk, so no first item is written into it either.
     expect(files.some((f) => f.path.includes('/next/'))).toBe(false);
     expect(config(files).itemsDir).toBe('next');
   });
@@ -177,12 +169,6 @@ describe('a re-run of setup keeps a repo in the shape it is in', () => {
   });
 });
 
-/**
- * Written to disk and read back by `doctor`, as the light track's target is in `tracks.test.ts`:
- * the board, the item file and the ledger must agree for `item-files`, `board-status` and
- * `step-numbers` with no finding. Non-code, because a code target's Part 0 prompt keeps two
- * tokens on purpose. A plain folder, so `scanRepo` asks nothing of git.
- */
 describe('doctor against a generated full target with an items folder', () => {
   async function generate(dir: string) {
     const scan = await scanRepo(dir, 'folder');

@@ -1,12 +1,3 @@
-/**
- * A whole bare-command setup through the frame writes what `setup --yes` writes, given the same
- * answers (bare-command-home PLAN.md Phase 2). The frame is a `Prompter` pair and a sink, so the
- * files cannot differ unless it answers a question differently or loses a step.
- *
- * Both runs are in this process, each with `HOME` and the projects folder in its own temp
- * directory, refused if either is anywhere else. Each run starts from a fresh copy of the fixture
- * repos, because a run writes into them.
- */
 import { afterEach, describe, expect, test } from 'bun:test';
 import { readdir, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -37,7 +28,6 @@ async function freshRun(): Promise<Run> {
   return { home, projects };
 }
 
-/** Every file a run left, keyed by where it is, with the run's own folders taken out. */
 async function tree(run: Run): Promise<Record<string, string>> {
   const files: Record<string, string> = {};
   for (const [label, base] of [
@@ -54,10 +44,6 @@ async function tree(run: Run): Promise<Record<string, string>> {
   return files;
 }
 
-/**
- * The run's own folders, and the second the backup was taken: the backup folder is named for it
- * and each backed-up file for its flattened path, so two runs differ there and nowhere else.
- */
 function scrub(run: Run, text: string): string {
   return text
     .replaceAll(run.home, '<home>')
@@ -66,10 +52,6 @@ function scrub(run: Run, text: string): string {
     .replace(/\d{4}-\d{2}-\d{2}T\d{2}[-:]\d{2}[-:]\d{2}([-.:]\d{3})?Z?/g, '<when>');
 }
 
-/**
- * Git's own files differ between any two `git init`s; what setup writes in `.git` is
- * `info/exclude`. `gh`, which `setup` asks for the login, keeps a device id of its own in `HOME`.
- */
 async function walk(dir: string): Promise<string[]> {
   const entries = await readdir(dir, { withFileTypes: true, recursive: true }).catch(() => []);
   return entries
@@ -95,8 +77,6 @@ describe('a guided run through the frame', () => {
     }
 
     const guided = await freshRun();
-    // Every repo is picked, as `--yes` picks them; every other screen takes its default, which
-    // for the review is "no diffs", then "write".
     const { io, screens, written } = drive((screen) =>
       screen.includes('Which repos should be set up?') ? `a${KEY.enter}` : KEY.enter,
     );

@@ -11,7 +11,6 @@ import { cleanup, DEFAULT_ANSWERS, tempDir, testContext } from './helpers.ts';
 
 const HOOKS = join(import.meta.dir, '..', 'templates', 'hooks');
 
-/** Exit 2 is what Claude Code reads as "blocked"; 0 lets the tool call through. */
 async function guard(toolInput: Record<string, unknown>): Promise<number> {
   const proc = Bun.spawn(['bash', join(HOOKS, 'commit-guard.sh')], {
     stdin: new TextEncoder().encode(
@@ -23,7 +22,6 @@ async function guard(toolInput: Record<string, unknown>): Promise<number> {
   return proc.exited;
 }
 
-/** The merge's digest at `9fdf169`, retaken at board row 127; see the BD-2 case at the end of this file. */
 const MERGE_DIGEST = 'ebd3bb83a2acd6fcb35784caed6de9032b62957705f9ca9850301db4f5e4cfaa';
 
 const BLOCKED = 2;
@@ -54,7 +52,6 @@ describe('the commit guard blocks what it claims to', () => {
 
 describe('the commit guard lets through what writes nothing', () => {
   const allowed: Array<[string, Record<string, unknown>]> = [
-    // The payload carries the description too, and matching it blocked plain `ls`.
     [
       'a command whose description mentions a commit',
       { command: 'ls -la', description: 'look before we git commit' },
@@ -74,7 +71,6 @@ describe('the commit guard lets through what writes nothing', () => {
   }
 });
 
-/** The banner reads the repo's own `.personal-config.json`, so every case needs a repo. */
 async function banner(board: string | null): Promise<string> {
   const dir = await tempDir();
   try {
@@ -171,7 +167,6 @@ async function modeOf(path: string): Promise<number> {
   return (await stat(path)).mode & 0o777;
 }
 
-/** The real plan a `hooks: both` run produces, minus the `settings.json` merge. */
 async function installScripts(): Promise<string[]> {
   const files = await renderHooks(testContext({ ...DEFAULT_ANSWERS, hooks: 'both' }));
   const scripts = files.filter((f) => f.path.endsWith('.sh'));
@@ -179,7 +174,6 @@ async function installScripts(): Promise<string[]> {
   return scripts.map((f) => f.path);
 }
 
-/** Run an installed hook the way a `command` entry does: the path itself, nothing in front. */
 async function runByBarePath(path: string, payload: unknown): Promise<number> {
   const proc = Bun.spawn([path], {
     stdin: new TextEncoder().encode(JSON.stringify(payload)),
@@ -221,11 +215,6 @@ describe('a hook a run installs actually runs', () => {
     }
   });
 
-  /**
-   * The install everybody already has: right bytes, wrong bits. Nothing about the contents
-   * changes, so a plan that compared only contents called it current and left it unrunnable —
-   * which is why "has never fired" was true for existing installs and not only for new ones.
-   */
   test('violates the old behaviour: a re-run repairs a hook installed 0644', async () => {
     try {
       await installScripts();
@@ -267,13 +256,11 @@ describe('a hook a run installs actually runs', () => {
   });
 });
 
-/** The script basenames a run plans, which is the whole claim every case below makes. */
 async function plannedScripts(answers: Answers): Promise<string[]> {
   const files = await renderHooks(testContext(answers));
   return files.filter((f) => f.path.endsWith('.sh')).map((f) => basename(f.path));
 }
 
-/** The `hooks` object the same run would merge into `settings.json`, by event name. */
 async function mergedEvents(answers: Answers): Promise<string[]> {
   const files = await renderHooks(testContext(answers));
   const merge = files.find((f) => f.strategy === 'merge-json');
@@ -281,23 +268,6 @@ async function mergedEvents(answers: Answers): Promise<string[]> {
   return Object.keys(body.hooks ?? {}).sort();
 }
 
-/**
- * `usesGit` answers "will you use this config in git repos at all?" (setup-tracks `DESIGN.md`
- * D4). The `hooks` question's recommended answer is a `PreToolUse` guard over `git commit`, so a
- * person who answered `no` and then took the recommendation — because it is the recommendation —
- * had a guard installed over a tool they do not use. It was the one place a track answer was
- * contradicted by what the run *wrote* rather than merely ignored (board row 55, reproduced
- * 2026-09-22 on a `workKind: non-code`, `usesGit: no`, `configWeight: full` profile).
- *
- * **Every case here asserts the completion gate as well as the guard, and that pairing is the
- * point.** D16 writes the gate on every track, and `templates/hooks/completion-gate.sh` already
- * walks the directory when there is no git to ask — so a fix that suppressed *all* hooks on a
- * no-git run would satisfy "no commit guard" while quietly reversing D16. Asserting only the
- * absence would not tell the two apart.
- *
- * Nothing goes in place of the guard: a no-git run gets no protective hook of its own, and
- * whether it should is left open for board row 58, which amends the tracks design anyway.
- */
 describe('a run that keeps nothing in git installs no commit guard', () => {
   test('violates the old behaviour: usesGit no drops the guard and keeps the gate', async () => {
     const scripts = await plannedScripts({
@@ -323,11 +293,6 @@ describe('a run that keeps nothing in git installs no commit guard', () => {
     expect(events).toEqual(['Stop']);
   });
 
-  /**
-   * The option's own text promises nothing is added to `settings.json`, and the long form's undo
-   * instructions are written against that promise. Re-gating the guard must not turn `none` into
-   * "none except the gate" on the track where the guard has just been taken away.
-   */
   test('passes: hooks none is still none on a no-git run', async () => {
     const files = await renderHooks(
       testContext({ ...DEFAULT_ANSWERS, hooks: 'none', usesGit: 'no' }),
@@ -347,34 +312,12 @@ describe('a run that keeps nothing in git installs no commit guard', () => {
     ).toEqual(['PreToolUse', 'Stop']);
   });
 
-  /**
-   * DIAL-7 restated where a renderer meets it: a profile stored before the git question existed
-   * has no `usesGit` key, and must render exactly what it rendered at 0.2.5. This is also why the
-   * condition is spelled `!== 'no'` and not `=== 'yes'` — an absent answer is not a `no`, and
-   * neither is row 58's coming third answer.
-   */
   test('passes: a profile with no usesGit answer at all still plans the guard', async () => {
     const scripts = await plannedScripts({ ...DEFAULT_ANSWERS, hooks: 'commit-guard' });
     expect(scripts.sort()).toEqual(['commit-guard.sh', 'completion-gate.sh']);
   });
 });
 
-/**
- * D25 (setup-tracks `DESIGN.md` §10.2, ratified 2026-09-22), which is the answer to the question
- * the block above leaves open. Item 55 emptied the commit guard's slot on a no-git run on
- * purpose; nothing went in it, because what belongs there was the design's to decide.
- *
- * It is keyed on **work kind, not on git**, and that is the part a later reader is most likely to
- * "fix". `settings.json` is global (see this module's header), so the set of guards has to be
- * right for every session the person runs at once: a non-coder who also keeps repos needs the
- * delete guard for the folder *and* the commit guard for the repo, and both are theirs. Keying
- * it on `usesGit: no` instead would take the delete guard away from exactly that person.
- *
- * On **both weights**, which is the partial supersession of D16: D16's reason for cutting the
- * commit guard from light is that it is git-specific, and that reason does not reach a guard
- * that is not. D16's own argument for the completion gate — a `command` hook spends zero
- * tokens — carries this one identically.
- */
 describe('non-code work gets a delete guard where a repo gets the commit guard', () => {
   test('violates the old behaviour: non-code plans the delete guard and the gate', async () => {
     const answers: Answers = {
@@ -401,7 +344,6 @@ describe('non-code work gets a delete guard where a repo gets the commit guard',
     expect(scripts.sort()).toEqual(['completion-gate.sh', 'delete-guard.sh']);
   });
 
-  /** The case the work-kind key exists for: both guards, because both hazards are real. */
   test('violates the old behaviour: a non-coder who also keeps repos gets both', async () => {
     const scripts = await plannedScripts({
       ...DEFAULT_ANSWERS,
@@ -428,11 +370,6 @@ describe('non-code work gets a delete guard where a repo gets the commit guard',
     expect(light).not.toContain('delete-guard.sh');
   });
 
-  /**
-   * The same promise the guard's own `none` case makes, on the track that gains a script here.
-   * The option's text says nothing is added to `settings.json`, and the long form's undo
-   * instructions are written against that promise.
-   */
   test('passes: hooks none is still none for non-code work', async () => {
     const files = await renderHooks(
       testContext({ ...DEFAULT_ANSWERS, hooks: 'none', workKind: 'non-code', usesGit: 'no' }),
@@ -440,7 +377,6 @@ describe('non-code work gets a delete guard where a repo gets the commit guard',
     expect(files).toEqual([]);
   });
 
-  /** The banner is not a guard: picking it alone must not install one by the back door. */
   test('passes: the banner alone installs no guard of either kind', async () => {
     const scripts = await plannedScripts({
       ...DEFAULT_ANSWERS,
@@ -470,7 +406,6 @@ describe('the settings merge is idempotent against what a previous run wrote', (
       ).filter((f) => f.strategy === 'merge-json');
       expect(merge).toBeDefined();
 
-      // What an install already holds, written by a previous run of this same renderer.
       await writeText(claudeSettingsFile(), (merge as NonNullable<typeof merge>).contents);
       const [change] = await resolvePlan([merge as NonNullable<typeof merge>]);
       const after = JSON.parse(change?.after ?? '{}') as {
@@ -487,13 +422,6 @@ describe('the settings merge is idempotent against what a previous run wrote', (
     }
   });
 
-  /**
-   * The same property with **four** scripts, where it stops being obvious: both guards match
-   * `Bash`, so a non-code run merges two entries under one matcher. They stand beside each other
-   * rather than sharing one entry's `hooks` array, which is what lets `mergeArrays` de-duplicate
-   * each by exact JSON — and what lets a person who already has the commit guard installed gain
-   * the delete guard on a re-run without acquiring a second copy of the first.
-   */
   test('passes: two Bash guards re-merge into themselves, adding no third entry', async () => {
     const previous = (await exists(claudeSettingsFile()))
       ? await readText(claudeSettingsFile())
@@ -519,19 +447,6 @@ describe('the settings merge is idempotent against what a previous run wrote', (
   });
 });
 
-/**
- * setup-hook-leftovers BD-2: `settingsMerge` now builds from the `hookEntries()` catalog, and the
- * prune matches against that same catalog. The merge must still emit, under every answer that
- * reaches it, the bytes it emitted at `9fdf169`, or every install gains a second copy of an entry
- * (`gateCommand`). The digest was taken from the renderer as it was before the catalog, over the
- * 128 combinations below in this order, with the home folder written as `<HOME>`.
- *
- * **Moved on 2026-10-17, board row 127.** The completion gate's `timeout` went from 120 to 330 and
- * then to 600, each a change on purpose, so the digest was retaken from the renderer each time.
- * The second copy this test exists to prevent is handled by `retiredEntries()` in
- * `src/render/hooks.ts`: a re-run prunes the exact 120 and 330 entries, which
- * `tests/hook-leftovers.test.ts` proves.
- */
 describe('the catalog left the merged entries unchanged (BD-2)', () => {
   test('passes: every combination merges the bytes it merged before the catalog', async () => {
     const lines: string[] = [];
@@ -554,7 +469,6 @@ describe('the catalog left the merged entries unchanged (BD-2)', () => {
   });
 });
 
-/** Every combination of the answers the merge reads, the first key outermost. */
 function combinations(): Answers[] {
   const axes: [string, string[]][] = [
     ['hooks', ['none', 'commit-guard', 'banner', 'both']],

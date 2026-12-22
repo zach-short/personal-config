@@ -25,11 +25,6 @@ describe('the conjunction form', () => {
     expect(matchesWhen(spec, { owned: false, usesGit: 'no' })).toBe(false);
   });
 
-  /**
-   * The live case, and the reason `isNot` is the first member rather than `is`. `owned` is
-   * derived from a git remote by `planRepo`, so in a browser — which has no repos — it is
-   * `undefined`, and `isNot: false` is what lets the site ask the question anyway.
-   */
   test('an `isNot` on an absent key passes, so a derived key does not silence the site', () => {
     const spec: WhenSpec = {
       all: [
@@ -40,7 +35,6 @@ describe('the conjunction form', () => {
 
     expect(matchesWhen(spec, { usesGit: 'yes' })).toBe(true);
     expect(matchesWhen(spec, { usesGit: 'no' })).toBe(false);
-    // And an absent `is` key still fails: an unasked question has not met a condition.
     expect(matchesWhen(spec, {})).toBe(false);
   });
 

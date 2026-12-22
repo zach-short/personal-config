@@ -6,13 +6,6 @@ import { commitPlan, resolvePlan } from '../src/lib/write-plan.ts';
 import { edit } from '../src/render/context.ts';
 import { cleanup, tempDir } from './helpers.ts';
 
-/**
- * Item 105's audit, finding 1: a plan's `after` is the file as it was read, with this run's edit
- * applied. A file another session changed between that read and the write lost the change, and
- * the run reported success. The case that found it was a ledger an autopilot run appended a step
- * to while `fold migrate` waited at its confirm.
- */
-
 describe('commitPlan, a file that moved after the plan read it', () => {
   test('refuses the whole batch and writes nothing, the other file included', async () => {
     const dir = await tempDir('pc-moved-');

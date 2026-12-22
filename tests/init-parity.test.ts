@@ -1,14 +1,3 @@
-/**
- * `init` and `setup` write the same bytes into the same folder (init-command D8), and `init` writes
- * nothing outside it (D2). This is `DESIGN.md` §7's stamp-drift hazard tested on real bytes: the
- * plan's filter alone cannot show that `init` saves the answer set `setup` would, and a different
- * set moves every stamp's hash without changing a line of prose.
- *
- * For one git repo and one plain folder: `setup --yes` configures the target from a projects
- * directory holding only it, the target is put back as it was, and `init --yes` configures it
- * again against the `config.json` that `setup` wrote. Both are the real bin in a child process
- * with `HOME` in a temp directory (`X2`), so `paths.ts` resolves every global path into it.
- */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
@@ -27,11 +16,6 @@ async function cli(args: string[], home: string): Promise<number> {
   return proc.exited;
 }
 
-/**
- * Every file under `root`, by relative path, with its bytes. Inside `.git` only `info/exclude` is
- * kept: it is the one file there either command writes, and the rest (the index above all) is
- * git's own bookkeeping, which a read-only `git` call may refresh.
- */
 async function snapshot(root: string): Promise<Record<string, string>> {
   const entries = await readdir(root, { recursive: true, withFileTypes: true });
   const files = entries
@@ -46,20 +30,12 @@ async function snapshot(root: string): Promise<Record<string, string>> {
 const CONFIG = '.config/personal-config/config.json';
 const BACKUPS = '.config/personal-config/backups/';
 
-/** The two places D2 names: everything under `~/.claude`, and the saved config. */
 function global(home: Record<string, string>): Record<string, string> {
   return Object.fromEntries(
     Object.entries(home).filter(([path]) => path.startsWith('.claude/') || path === CONFIG),
   );
 }
 
-/**
- * Answers a person gave on an earlier run, none of them the profile's default. `setup --yes` takes
- * them as its defaults, and then saves `commitPolicy` under `answers` and the other two only in
- * the `globalAnswers` record (PLAN §0 F3). So `init` matches `setup` here only if it reads the
- * person's answers from `config.json` (BD-3) and the other two from the record (D10). With the
- * profile's defaults instead, both commands would agree whether or not `init` read either.
- */
 async function seedSavedAnswers(home: string): Promise<void> {
   const dir = join(home, '.config', 'personal-config');
   await mkdir(dir, { recursive: true });
@@ -73,7 +49,6 @@ async function seedSavedAnswers(home: string): Promise<void> {
 
 type Kind = 'git' | 'folder';
 
-/** A target with something in it to scan: a TypeScript package in git, or notes in a folder. */
 async function makeTarget(path: string, kind: Kind): Promise<void> {
   await mkdir(path, { recursive: true });
   if (kind === 'folder') {
@@ -139,10 +114,6 @@ describe.each(['git', 'folder'] as const)('init and setup in one %s', (kind) => 
     await cleanup(work);
   });
 
-  /**
-   * The git target has no remote, so the ownership guard sets it up untracked: a local router,
-   * and an edit to `.git/info/exclude` that the comparison has to see.
-   */
   test('setup configured it, so there is something to compare', () => {
     const written = Object.keys(parity.bySetup);
     expect(written).toContain('.personal-config.json');
@@ -165,11 +136,6 @@ describe.each(['git', 'folder'] as const)('init and setup in one %s', (kind) => 
     expect(global(parity.homeAfter)).toEqual(global(parity.homeBefore));
   });
 
-  /**
-   * The one write outside the target is the backup `commitPlan` takes of a target file it
-   * overwrites, which is how `undo` keeps working for `init` (D8). `git init` writes a default
-   * `.git/info/exclude`, so the git target has one; the plain folder has nothing to back up.
-   */
   test('anything else new in the home directory is a backup', () => {
     const added = Object.keys(parity.homeAfter).filter((path) => !(path in parity.homeBefore));
     expect(added.filter((path) => !path.startsWith(BACKUPS))).toEqual([]);

@@ -27,10 +27,6 @@ describe('a stamp-date-only difference is not a change', () => {
     expect(sameButForStampDate(withStamp(BODY, MONDAY), withStamp(BODY, TUESDAY))).toBe(true);
   });
 
-  /**
-   * The case the whole fix exists for, asserted end to end rather than on the helper: yesterday's
-   * file is on disk, today's run renders the same body, and the plan has to report it unchanged.
-   */
   test('a re-run on a later day writes nothing and takes no backup', async () => {
     const dir = await tempDir();
     try {
@@ -43,7 +39,6 @@ describe('a stamp-date-only difference is not a change', () => {
       const result = await commitPlan(changes);
       expect(result.written).toEqual([]);
       expect(result.skipped).toEqual([path]);
-      // No files written means nothing to lose, so there is no backup directory to restore from.
       expect(result.manifest).toBeNull();
     } finally {
       await cleanup(dir);
@@ -63,11 +58,6 @@ describe('a stamp-date-only difference is not a change', () => {
   });
 });
 
-/**
- * The negative cases are this fix's real failure mode. Forgiving one field too many would make a
- * file keep a stamp claiming answers that no longer produced it — and `doctor`'s stamp-drift rule
- * reads exactly that field, so it would go on passing while reading a stale value.
- */
 describe('everything else in the stamp is still a change', () => {
   test('a moved config hash is a change, though the body is identical', async () => {
     const dir = await tempDir();
@@ -101,7 +91,6 @@ describe('everything else in the stamp is still a change', () => {
     expect(sameButForStampDate(withStamp(BODY, MONDAY), withStamp(edited, MONDAY))).toBe(false);
   });
 
-  /** An absent file has no stamp to compare and must never be mistaken for an unchanged one. */
   test('a new file is a change', async () => {
     const dir = await tempDir();
     try {

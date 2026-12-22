@@ -16,7 +16,6 @@ async function run(args: string[]) {
   return { code: await proc.exited, stdout, stderr };
 }
 
-/** What a raw throw used to leak: the class, the frames, and the path of the installed file. */
 function looksLikeAStackTrace(text: string): boolean {
   return /TypeError|ERR_PARSE_ARGS|\bat .+:\d+|args\.ts/.test(text);
 }
@@ -58,8 +57,6 @@ describe('an unknown command is refused rather than silently helped', () => {
     }
   });
 
-  // The defect: `resolveCommand` fell back to `help`, and help exits 0 — so in a script a
-  // mistyped command was indistinguishable from a run that did the work.
   test('it exits 1, not 0', async () => {
     const result = await run(['setpu']);
     expect(result.code).toBe(1);

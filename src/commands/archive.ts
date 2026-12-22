@@ -32,7 +32,6 @@ const IN_PROGRESS = join('docs', 'incomplete');
 type Target = {
   path: string;
   name: string;
-  /** Relative paths inside the repo that git should be asked about — plural once it has moved. */
   repoPaths: string[];
   files: string[];
 };
@@ -41,7 +40,6 @@ type Plan = {
   target: Target;
   destination: string;
   archiveHome: string;
-  /** True once the folder is in the archive: the phase that writes the index lines. */
   moved: boolean;
   runtimeReferrers: string[];
   proseReferrers: string[];
@@ -50,19 +48,6 @@ type Plan = {
   topic: string;
 };
 
-/**
- * Part 7's archiving steps, as one command, in two phases.
- *
- * It does not move by default, for a reason that is structural rather than cautious: step 2
- * requires the folder to be **committed in its final state before the move**, and this tool is
- * forbidden to commit. A command that moved without that commit would silently break the step it
- * claims to automate.
- *
- * And it writes the two index lines only once the folder is actually in the archive. An index
- * line pointing at a folder that is not there is what §8.2 calls worse than no line at all — one
- * commit archived three docs while the index went on citing five as live. So: run it, move,
- * run it again. `--move` collapses the two.
- */
 export async function runArchive(cli: Cli): Promise<number> {
   const slug = cli.paths[0];
   if (slug === undefined) return refuse(USAGE);
@@ -78,8 +63,6 @@ export async function runArchive(cli: Cli): Promise<number> {
 }
 
 async function prepare(root: string, slug: string): Promise<Plan | string> {
-  // Only the archive home comes from the document root: `.personal-config.json` is untracked, so
-  // a worktree has none, while the folder being archived is tracked and is this checkout's.
   const home = await readArchiveHome(await documentRoot(root));
   if (home === null) return noArchiveHome(root);
 
@@ -117,24 +100,15 @@ async function facts(root: string, target: Target) {
   };
 }
 
-/** Step 2 is about the source repo, and once the folder has left it there is nothing to check. */
 async function uncommitted(root: string, target: Target): Promise<string[]> {
   const first = target.repoPaths[0];
   return first === undefined ? [] : uncommittedUnder(root, first);
 }
 
-/**
- * Part 7 splits referrers into paths *read at runtime* and *bare citations in prose*, and only
- * the first kind blocks. Markdown is the prose half; everything else — a CI command, a script, a
- * lint glob, a source file — is treated as runtime. That default is deliberately the cautious
- * direction: a prose citation wrongly called runtime costs one `--move` and a second look, while
- * a runtime path wrongly called prose is a broken build nobody sees until CI runs.
- */
 function isProse(line: string): boolean {
   return /\.(md|mdx|txt)$/i.test(line.split(':')[0] ?? '');
 }
 
-/** §2.2's folder first, then the literal path: one command for Profile P and Profile L both. */
 async function findInRepo(root: string, slug: string): Promise<Target | null> {
   for (const candidate of [join(root, IN_PROGRESS, slug), join(root, slug)]) {
     const info = await stat(candidate).catch(() => null);
@@ -149,13 +123,11 @@ async function findInRepo(root: string, slug: string): Promise<Target | null> {
   return null;
 }
 
-/** The same target seen from the other side of the move: in the archive, gone from the repo. */
 async function archived(destination: string, name: string): Promise<Target> {
   const info = await stat(destination).catch(() => null);
   return {
     path: destination,
     name,
-    // Both places it could have lived, because git still answers for a path it no longer has.
     repoPaths: [join(IN_PROGRESS, name), name],
     files: info?.isDirectory() === true ? await filesUnder(destination) : [],
   };
@@ -176,7 +148,6 @@ async function filesUnder(dir: string, prefix = ''): Promise<string[]> {
   return found;
 }
 
-/** The index line has to say what the thing was; its own first heading is the one honest source. */
 async function topicOf(target: Target): Promise<string> {
   const candidates =
     target.files.length === 0
@@ -205,7 +176,6 @@ function report(plan: Plan): void {
   if (!moved) say(commitStateReport(plan));
 }
 
-/** Part 7 step 1. */
 function referrerReport(plan: Plan): string {
   const { runtimeReferrers, proseReferrers, target, moved } = plan;
   if (runtimeReferrers.length === 0 && proseReferrers.length === 0) {
@@ -225,11 +195,6 @@ function section(title: string, lines: string[]): string[] {
   return lines.length === 0 ? [] : [`  ${title}`, ...lines.map((line) => `    ${line}`)];
 }
 
-/**
- * Part 7 step 2, and the seam this whole command is built around: the repo has to record how the
- * work ended *before* it moves. The two blocks are printed rather than run — the commit is the
- * owner's, always.
- */
 function commitStateReport(plan: Plan): string {
   if (plan.uncommitted.length === 0) {
     return '\nCommit state (step 2): clean — the repo already records how it ended.';
@@ -338,7 +303,6 @@ async function move(root: string, plan: Plan): Promise<string | null> {
   return null;
 }
 
-/** Step 3: "verify each file actually arrived before trusting the deletion". */
 async function missingAfterMove(plan: Plan): Promise<string[]> {
   if (plan.target.files.length === 0) {
     return (await exists(plan.destination)) ? [] : [plan.target.name];
@@ -347,11 +311,6 @@ async function missingAfterMove(plan: Plan): Promise<string[]> {
   return plan.target.files.filter((file) => !arrived.has(file));
 }
 
-/**
- * A verified hazard, not a hypothetical: one archive home on this machine is its own git repo
- * holding several projects' archives, so `git mv` across the boundary is not a move git can make
- * and any commit block belongs to the archive, rooted there, naming its own files.
- */
 async function sameRepo(root: string, plan: Plan): Promise<boolean> {
   const here = await topLevel(root);
   const there = await topLevel(await nearestExisting(plan.archiveHome));
@@ -378,7 +337,6 @@ function moveBlock(root: string, plan: Plan, same: boolean): string {
   ].join('\n');
 }
 
-/** Steps 6 and 7. Neither is mechanisable: both ask which of a doc's rules still govern code. */
 async function reminders(root: string, plan: Plan): Promise<string> {
   const top = await topLevel(await nearestExisting(plan.archiveHome));
   const commit =
@@ -413,7 +371,6 @@ async function indexEdits(root: string, plan: Plan): Promise<PlannedFile[]> {
   return [...(await archiveIndexEdit(plan)), ...(await docsIndexEdit(root, plan))];
 }
 
-/** Step 4: topic, what it was, last commit, date verified. */
 async function archiveIndexEdit(plan: Plan): Promise<PlannedFile[]> {
   const path = join(plan.archiveHome, 'INDEX.md');
   const text = await readText(path);
@@ -424,12 +381,6 @@ async function archiveIndexEdit(plan: Plan): Promise<PlannedFile[]> {
   return [edit(path, 'archive index — one line for this entry', withIndexLine(text, entry))];
 }
 
-/**
- * Step 5, and the narrowest edit that is still true: the index's own line for this doc gets the
- * archive location appended, in place, keeping whatever status section §8.2 filed it under. The
- * alternative — moving the line into an archived section — needs to know a shape this tool
- * cannot see, and a wrong guess rewrites someone's index.
- */
 async function docsIndexEdit(root: string, plan: Plan): Promise<PlannedFile[]> {
   const path = join(root, 'docs', 'README.md');
   const text = await readText(path).catch(() => null);
@@ -470,11 +421,6 @@ function notFound(root: string, slug: string, archiveHome: string): string {
   ].join('\n');
 }
 
-/**
- * Both places at once is not a state to work around. A move that left a copy behind means one of
- * the two is stale and only the person knows which — and indexing either would record a claim
- * about a folder whose contents nobody has compared.
- */
 function bothPlaces(inRepo: string, destination: string): string {
   return [
     'It is in both places:',

@@ -41,7 +41,6 @@ async function run(args: string[], path = process.env.PATH ?? ''): Promise<Run> 
   return { code, stdout, stderr };
 }
 
-/** A `PATH` holding every tool the script uses, minus `without`. */
 async function pathWithout(without: string): Promise<string> {
   const bin = join(dir, `bin-without-${without}`);
   await mkdir(bin, { recursive: true });
@@ -154,11 +153,6 @@ describe('each check fires and names itself', () => {
     expect(await checked.exited).toBe(1);
   });
 
-  /**
-   * Deep review finding 1, 2026-10-01: Claude Code puts a worktree at
-   * `<repo>/.claude/worktrees/<name>/`, so a bare `/.claude/` match skipped the banned-word check
-   * on every document written in one, and the PASS line made it look intended.
-   */
   test('a document in a worktree under .claude/worktrees/ is checked in full', async () => {
     const nested = join(dir, 'repo', '.claude', 'worktrees', 'agent', 'skills');
     await mkdir(nested, { recursive: true });
@@ -169,7 +163,6 @@ describe('each check fires and names itself', () => {
     expect(result.stdout).toContain('Banned words or phrases found: crucial.');
   });
 
-  /** Deep review finding 3: three backticks in a sentence paired with a later fence. */
   test('three backticks inside a sentence do not hide the prose after them', async () => {
     const text =
       "Type ``` to open a fence. It is crucial and we can't stop.\n\n```\ncode\n```\n";
@@ -186,7 +179,6 @@ describe('each check fires and names itself', () => {
     expect((await run(['check', await draft('open.md', open)])).code).toBe(1);
   });
 
-  /** Deep review finding 5: grep reads one line at a time. */
   test('a phrase split across two lines is still found', async () => {
     for (const [name, text] of [
       ['wrapped-summary.md', 'And so, in\nsummary, it works.\n'],
@@ -244,7 +236,7 @@ describe('hazard 2: it never prints PASS on text it did not read', () => {
   });
 
   test('an unreadable file: exit 2, no PASS', async () => {
-    if (process.getuid?.() === 0) return; // root reads a 000 file, so the case cannot arise
+    if (process.getuid?.() === 0) return;
     const name = await draft('locked.md', 'A plain sentence.\n');
     await Bun.spawn(['chmod', '000', join(dir, name)]).exited;
     const result = await run(['check', name]);
@@ -266,12 +258,6 @@ describe('hazard 2: it never prints PASS on text it did not read', () => {
     expect(result.stderr).toContain('not a file type this check reads');
   });
 
-  /**
-   * Deep review findings 2 and 4, 2026-10-01: `grep -a` scanned the bytes of a binary file under a
-   * text extension, found no word, and passed it; and bash drops a NUL from a command
-   * substitution without a warning, which glued `crucial` and `ly` into a word no pattern
-   * matched.
-   */
   test('binary data under a text extension: exit 2, no PASS', async () => {
     for (const [name, bytes] of [
       ['zipped.md', new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x00, 0x00, 0x41])],
@@ -292,8 +278,6 @@ describe('hazard 2: it never prints PASS on text it did not read', () => {
     expect(result.stderr).toContain('no text was read');
   });
 
-  // `hook` left this list on 2026-10-01, when write-doc-ste Phase 3 made it a mode; its own
-  // failures, an empty payload among them, are in `tests/write-doc-check.test.ts`.
   test('no mode, an unknown mode, or a missing file argument: exit 2, no PASS', async () => {
     for (const args of [[], ['lint'], ['check'], ['check', 'clean.md', 'extra']]) {
       const result = await run(args);
@@ -327,7 +311,6 @@ describe('Word files, where textutil exists', () => {
 
 describe('hazard 3: bash 3.2', () => {
   test('the script runs under /bin/bash, whatever its version', async () => {
-    // An array named without an index is its first element, the major version.
     const proc = Bun.spawn([BASH, '-c', 'echo $BASH_VERSINFO'], { stdout: 'pipe' });
     const major = Number((await new Response(proc.stdout).text()).trim());
     // Recorded rather than asserted: on Linux /bin/bash is 5. On a Mac it is 3, and every test

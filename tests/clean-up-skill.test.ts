@@ -1,9 +1,3 @@
-/**
- * `/clean-up` — the judgment around `fold` and `archive`. It is rendered only for code + full,
- * the one track asked for an archive home, and there its prose turns on two axes: whether the
- * work record is a ledger and board (something to fold) or project folders (nothing to fold), and
- * whether there is git (without it `archive` refuses, so the skill cannot send the agent to it).
- */
 import { describe, expect, test } from 'bun:test';
 import { leftoverTokens } from '../src/lib/template.ts';
 import type { Answers, PlannedFile, RepoPlan, WorkProfile } from '../src/lib/types.ts';
@@ -49,7 +43,6 @@ async function cleanUp(
   return files.find((f) => f.path.endsWith('clean-up/SKILL.md'))?.contents ?? '';
 }
 
-/** Autonomous-autopilot Phase 1 (design 4.3): under agent-pushes the sweep commits and pushes. */
 describe('/clean-up under agent-pushes', () => {
   const PUSHES = [
     "Uncommitted changes block it too: commit the folder's final state yourself, naming its files, then `personal-config archive <slug> --move --dry-run`, then again without `--dry-run`.",
@@ -118,11 +111,6 @@ describe('what /clean-up tells each shape', () => {
       expect(text, phrase).toContain(phrase);
   });
 
-  /**
-   * Per-item-board Phase 6 (D6, D16): the fold moves a `COMMITTED` item's file with its row, and a
-   * 1.x board, which the same installed skill still meets, keeps every row and step number.
-   * Standard 2.2.0: a `DONE` item stays, and a `DONE` row git shows committed is moved, not marked.
-   */
   test('a ledger folds item files with their rows, log lines by age, and a 1.x board as before', async () => {
     const text = (await cleanUp(CODE_FULL_GIT)).replace(/\s+/g, ' ');
     for (const phrase of [

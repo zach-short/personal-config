@@ -4,17 +4,6 @@ import type { Doc } from '../src/doctor/scan.ts';
 import { ledgerFold } from '../src/lib/fold.ts';
 import { duplicateSteps, ledgerSteps, missingSteps, nextFreeStep } from '../src/lib/ledger.ts';
 
-/**
- * A ledger can be written as a top-level ordered list — `15. **Tiers.** Done …`, the number
- * outside the bold and the body indented under the item. Until 2026-10-02 the parser read only
- * `**15. …**`, so a 66-step log in that form had no steps at all: `fold` said "Nothing to fold"
- * on 4,419 lines, `unfolded` never fired, and `step-numbers` took an indented `**15. …**`
- * sub-item inside step 42's body for the first step and reported "expected 1".
- *
- * The list form is ambiguous in a bold-form ledger, where `1. **Thing.**` is an ordinary
- * numbered list, so a log is read in one form only. A file of its own, per X1.
- */
-
 const LIST_LOG = [
   '# Handoff: example',
   '',
@@ -47,7 +36,6 @@ const LIST_LOG = [
   '',
 ].join('\n');
 
-/** A bold-form ledger that uses the list form for what it is in most ledgers: a list. */
 const BOLD_LOG = [
   '# Handoff: example',
   '',

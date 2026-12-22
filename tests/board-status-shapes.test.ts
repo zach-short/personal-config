@@ -4,14 +4,6 @@ import { boardStatus } from '../src/doctor/rules/board-status.ts';
 import type { Doc } from '../src/doctor/scan.ts';
 import { cleanup, tempDir } from './helpers.ts';
 
-/**
- * §2.3's obligations, against the shapes that satisfied the *form* of each check while naming
- * nothing. Every one of these four passed `doctor` clean before 2026-09-17, which is the worst
- * way for a gate to be wrong: a reader takes a clean run as evidence the board is well-formed.
- *
- * A file of its own rather than more cases in `board-status.test.ts`, per X1.
- */
-
 const HEADER = '| # | Task | Status | Model | Lane | Waits on | Files it owns |';
 const RULE = '|---|------|--------|-------|------|----------|---------------|';
 
@@ -39,7 +31,6 @@ const LOG = [
   '**2. Two.** Done 2026-09-16.',
 ].join('\n');
 
-/** A board and its ledger side by side, which is where §0.2 keeps them. */
 async function besideLedger<T>(
   log: string | null,
   run: (boardPath: string) => Promise<T> | T,

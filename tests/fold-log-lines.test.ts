@@ -5,13 +5,6 @@ import { repoRoot } from '../src/lib/paths.ts';
 import { cleanup, tempDir } from './helpers.ts';
 import { makeItemRepo } from './item-fixture.ts';
 
-/**
- * F1 (HANDOFF-log step 112): the log fold kept a line only where the archive did not already
- * hold it as a substring. `- 2020-01-01 · closed item 8` sits inside an archived
- * `- 2020-01-01 · closed item 83`, so it was cut from the ledger, never appended, and the fold
- * exited 0. A log line is a whole line, so it is matched as one.
- */
-
 const CLI = join(repoRoot(), 'src', 'cli.ts');
 const SPAWN_TIMEOUT = 30_000;
 

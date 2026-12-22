@@ -1,13 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { ledgerFold } from '../src/lib/fold.ts';
 
-/**
- * A step heading is prose, and prose wraps. `ledgerSteps` reads the log line by line, so until
- * 2026-09-23 a title whose bold closed on the second line folded to `**4. ** Done 2026-09-15.`
- * — 18 of this repo's own 58 steps, found the first time it folded itself. The fold's whole
- * claim about the ledger is that it keeps every number, title and date.
- */
-
 const DATE = '2026-09-23';
 
 function logOf(...steps: string[]): string {
@@ -50,7 +43,6 @@ describe('a wrapped step title survives the fold', () => {
 });
 
 describe('the heading search stays inside the heading', () => {
-  /** `**12.** Built it.` closes its bold before the title starts; `PLAIN_TITLE` reads that one. */
   test('a bold that closes after the number still gets its title', () => {
     const { folded } = ledgerFold(
       logOf('**1.** Built the thing. Done 2026-09-15.', 'Body line.', ''),

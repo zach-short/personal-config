@@ -11,7 +11,6 @@ import { cleanup, DEFAULT_ANSWERS, tempDir, testContext } from './helpers.ts';
 
 const TEMPLATE = join(import.meta.dir, '..', 'templates', 'hooks', 'commit-guard.sh');
 
-/** The track board row 78 reproduces on: code, full weight, kept in git, recommended hook. */
 const CODE_FULL_GIT: Answers = {
   ...DEFAULT_ANSWERS,
   hooks: 'commit-guard',
@@ -24,11 +23,6 @@ async function plan(answers: Answers) {
   return renderHooks(testContext(answers));
 }
 
-/**
- * The word the guard reads, by the guard's own rule: drop a trailing carriage return from each
- * line, skip lines starting with `#` and blank lines, and require exactly one line left. Its whole
- * content is the word; any other shape reads as nothing, which the guard takes as `print-blocks`.
- */
 function policyWord(contents: string): string {
   const kept = contents
     .split('\n')
@@ -37,7 +31,6 @@ function policyWord(contents: string): string {
   return kept.length === 1 ? (kept[0] ?? '') : '';
 }
 
-/** `X2`: `home()` reads `$HOME` on every call, so a test can own one and take it away again. */
 async function inTempHome<T>(body: (home: string) => Promise<T>): Promise<T> {
   const previous = process.env.HOME ?? '';
   const dir = await tempDir('pc-home-');
@@ -50,12 +43,6 @@ async function inTempHome<T>(body: (home: string) => Promise<T>): Promise<T> {
   }
 }
 
-/**
- * Board row 78 (scoped 2026-10-04, option A). `wantedHooks` never read `commitPolicy`, so a person
- * who let the agent commit and took the recommended hook got a rule telling the agent to commit
- * each slice and a guard that refused every commit. The guard now reads a one-word policy file
- * the wizard writes beside it, and this is the plan that carries it.
- */
 describe('the commit policy is planned beside the commit guard', () => {
   for (const policy of ['agent-commits', 'no-rule', 'print-blocks']) {
     test(`violates the old plan: ${policy} plans the guard and a policy file saying so`, async () => {
@@ -96,7 +83,6 @@ describe('the commit policy is planned beside the commit guard', () => {
   });
 });
 
-/** Exit 2 is what Claude Code reads as "blocked"; 0 lets the tool call through. */
 const BLOCKED = 2;
 const ALLOWED = 0;
 
@@ -107,41 +93,16 @@ const BASH = '/bin/bash';
 
 type Run = { code: number; stderr: string };
 
-/**
- * One temp `$HOME` per policy file state, each holding the guard where the wizard installs it and
- * the policy file beside it. The guard finds the file next to itself, so this is the layout it
- * reads in a real install. `work` is the directory the command runs in: a git repository with an
- * empty index, because the guard asks git about every named file and blocks outside a repository.
- * It holds `src/`, `lib/` and `link`, a symlink to `lib/`, so the directory test has directories
- * to find.
- */
 const homes: Record<string, string> = {};
 let work = '';
 
-/**
- * Index states the disk does not show (audit of row 78, round 3). `staleRepo` tracks `gone/d.ts`
- * and `gone/e.ts` with `gone/` removed, tracks `moved/f.ts` with a plain file `moved` in its
- * place, and tracks `src/a.ts` beside `src/a.tsx`. `fileRepo` tracks `gone` as a plain file, so
- * the same word can be read both ways. `noRepo` is no repository, with git stopped from looking
- * above it. Each index is built with `git add`; nothing is committed.
- */
 let staleRepo = '';
 let fileRepo = '';
 let noRepo = '';
 
-/**
- * A repository with a HEAD (audit of row 78, round 4). `git commit <paths>` matches a word against
- * the index overlaid with the HEAD tree, so a directory gone from the disk and the index but still
- * in HEAD is matched, and its files are committed as deleted. One commit holds `src/a.ts`,
- * `src/a.tsx`, `gone/d.ts`, and a directory for each way it can leave the index: `rmd/` by
- * `git rm -r`, `old/` by `git mv old new`, `cached/` by `git rm -r --cached` then a delete, and
- * `pkg/rmd/` by `git rm -r` below a subdirectory. `gone/d.ts` is then deleted from the disk only.
- * `unbornRepo` has no commit: `src/a.ts` and `lib/b/c.ts` in the index, `lib/` gone from the disk.
- */
 let headRepo = '';
 let unbornRepo = '';
 
-/** The commit's author and dates are fixed, so the fixture reads no identity from the machine. */
 const HERMETIC_COMMIT = {
   GIT_AUTHOR_NAME: 'test',
   GIT_AUTHOR_EMAIL: 'test@example.com',
@@ -166,10 +127,6 @@ async function git(args: string[], cwd: string): Promise<number> {
   return (await gitOut(args, cwd)).code;
 }
 
-/**
- * Records the index as the first commit with plumbing (`write-tree`, `commit-tree`, `update-ref`),
- * which runs no hook and reads no config the hermetic environment does not set.
- */
 async function commitIndex(dir: string): Promise<void> {
   const tree = await gitOut(['write-tree'], dir);
   expect(tree.code).toBe(0);
@@ -274,11 +231,6 @@ afterAll(async () => {
   }
 });
 
-/**
- * `ceiling` stops git looking above it for a repository. It defaults to the directory above `cwd`,
- * so a temp repository is found and nothing outside it is; a run from a subdirectory of a
- * repository passes the directory above the repository instead.
- */
 async function guardIn(
   home: string,
   command: string,
@@ -315,13 +267,6 @@ async function exitIn(
   return (await guardIn(home, command, cwd, ceiling)).code;
 }
 
-/**
- * Board row 78, redesigned 2026-10-04 (Zach, after two audit rounds). Under `agent-commits` the
- * guard lets a commit through only when the whole raw command is one `git commit` of safe words:
- * allowed flags, at least one named file, a quoted string only as the value of `-m` or
- * `--message`, one space or tab between words, and no control character. Everything else falls to
- * the word walk, which blocks every commit.
- */
 const ALLOWED_COMMITS: Array<[string, string]> = [
   ['the ritual commit', 'git commit src/a.ts -m "fix x"'],
   ['two files', 'git commit src/a.ts tests/a.test.ts -m "fix x"'],
@@ -368,11 +313,6 @@ describe('under agent-commits, one simple commit that names its files passes', (
   }
 });
 
-/**
- * Every spelling the two audits of row 78 found, and the forms the commit rule names. Each must
- * block under every policy: the allow decision is made on the whole raw command, so none of these
- * can reach it, and the walk blocks every commit.
- */
 const ALWAYS_BLOCKED: Array<[string, string]> = [
   ['stderr into stdout', 'git commit -m "fix" 2>&1'],
   ['stderr into stdout, then a pipe', 'git commit -m "fix" 2>&1 | tail -3'],
@@ -460,11 +400,6 @@ describe('every other spelling of a commit blocks, under every policy', () => {
   }
 });
 
-/**
- * The property behind the redesign: no shell metacharacter, newline or carriage return outside
- * quotes can sit in an allowed command. Each one is put, unquoted, at four places in a command
- * that passes, and every result must block.
- */
 describe('a shell metacharacter anywhere outside quotes blocks the commit', () => {
   const base = 'git commit src/a.ts -m "fix x"';
   const chars = [
@@ -550,12 +485,6 @@ describe('under agent-commits, the rest of row 77 is unchanged', () => {
   });
 });
 
-/**
- * The audit of row 78, round 3 (2026-10-04): git matches a path word against the index, and a
- * word matches every entry below it. The directory test read only the disk, so after `rm -r gone`
- * the word `gone` passed, and the commit would have recorded the deletion of every file under it.
- * The guard now asks `git ls-files` for entries below the word, and blocks when git cannot answer.
- */
 describe('under agent-commits, a word the index holds entries below blocks', () => {
   const blocked: Array<[string, string, () => string]> = [
     ['a deleted directory, after the message', 'git commit -m x gone', () => staleRepo],
@@ -685,10 +614,6 @@ describe('a word git matches more than itself in the index or HEAD blocks', () =
   });
 });
 
-/**
- * `no-rule` blocks every commit (Zach, 2026-10-04, reversing the first build's call to read it as
- * `agent-commits`). The sidecar still says `no-rule`; the guard reads that word as `print-blocks`.
- */
 describe('under no-rule, the guard acts as it does under print-blocks', () => {
   test('violates: a commit that names its files, with the owner-only message', async () => {
     const { code, stderr } = await guardIn(
@@ -704,11 +629,6 @@ describe('under no-rule, the guard acts as it does under print-blocks', () => {
   });
 });
 
-/**
- * Answer 3, Zach in chat 2026-10-04: a missing policy file means `print-blocks`. So do an
- * unreadable file and a word the guard does not know: each fails closed, to the guard's behaviour
- * before the file existed, message included.
- */
 describe('a policy the guard cannot read means print-blocks', () => {
   const states: Array<[string, string]> = [
     ['print-blocks, written', 'printBlocks'],
@@ -721,7 +641,6 @@ describe('a policy the guard cannot read means print-blocks', () => {
     ['an unreadable file', 'unreadable'],
     ['an empty file', 'empty'],
     ['a file holding only the stamp and a comment', 'commentsOnly'],
-    // Never written by setup, which installs no guard for it (2026-10-16); a hand edit fails closed.
     ['agent-pushes, which the guard does not know', 'agentPushes'],
   ];
 
@@ -766,11 +685,6 @@ describe('a policy the guard cannot read means print-blocks', () => {
   });
 });
 
-/**
- * The real pipeline, in a temp `$HOME`: render, resolve, commit, then run what was written by bare
- * path, the way a `command` entry runs it. And an existing install: a re-run under a new answer
- * rewrites the script and adds the policy file, while the `settings.json` merge adds nothing.
- */
 describe('an install carries the policy to the guard', () => {
   test('passes: an agent-commits install lets a named commit through', async () => {
     await inTempHome(async () => {
@@ -797,7 +711,6 @@ describe('an install carries the policy to the guard', () => {
 
   test('passes: a re-run under a new answer adds the policy file and leaves settings.json', async () => {
     await inTempHome(async () => {
-      // An install from before row 78: the guard and its settings entry, and no policy file.
       const before = await plan({ ...CODE_FULL_GIT, commitPolicy: 'print-blocks' });
       await commitPlan(
         await resolvePlan(before.filter((f) => basename(f.path) !== 'commit-policy')),

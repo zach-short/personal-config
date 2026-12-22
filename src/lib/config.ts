@@ -46,10 +46,6 @@ export function emptyConfig(profile: string): Config {
   };
 }
 
-/**
- * A built-in profile first, then one the person saved with `profile new`. A saved one carries
- * only folder answers, so it is a layer of answers and nothing else, and it names no identity.
- */
 async function readProfile(name: string): Promise<ConfigLayer> {
   const path = join(repoRoot(), 'profiles', `${name}.json`);
   const layer = await readLayer(path);
@@ -61,7 +57,6 @@ async function readProfile(name: string): Promise<ConfigLayer> {
   );
 }
 
-/** A missing file is an empty layer; a file that is not one is refused by name and field. */
 async function readLayer(path: string): Promise<ConfigLayer> {
   if (!(await exists(path))) return {};
   return asConfigLayer(await readJson(path), path);
@@ -105,11 +100,6 @@ const UNHASHED_ANSWERS = new Set([
   'models.light',
 ]);
 
-/**
- * The answers a stamp covers — and, by construction, exactly the set `setup` saves into
- * `.personal-config.json`. Both sides go through here so they cannot drift apart: whatever is
- * hashed is written down, and whatever is written down is what `doctor` hashes back.
- */
 export function hashedAnswers(answers: Answers): Answers {
   return Object.fromEntries(
     Object.entries(answers)
@@ -118,25 +108,6 @@ export function hashedAnswers(answers: Answers): Answers {
   );
 }
 
-/**
- * The answers that belong to the *person* rather than to a repo — the set `setup` saves into
- * `~/.config/personal-config/config.json` so a second run does not re-ask them.
- *
- * This is an allowlist, and deliberately: an answer added to the catalog later is per-repo
- * until someone puts it here. That is the safe direction. The saved layer sits below a repo's
- * `.personal-config.json` in the merge, so a key the repo already holds cannot move its stamp
- * — but a key *no* repo has ever saved is a new input to the hash, and every configured repo
- * reports drift the moment it appears. Verified both ways 2026-09-15: a saved `commitPolicy`
- * differing from the rendered repo's left `doctor` clean, and one invented key produced six
- * `stamp-drift` findings.
- *
- * `practices.*` is absent on purpose. Those answers read as a person's house style, but they
- * are what each repo's `docs/conventions-<language>.md` is rendered from, and a Go repo and a
- * Swift repo want different ones. The owner's call, 2026-09-15.
- *
- * `workProfile`, `trackMode`, `archiveHome`, `mode` and `tracker` are absent because they are
- * already saved per repo, and `projectsDir` because it is where an invocation was pointed.
- */
 const PERSONAL_ANSWERS = new Set([
   'attribution',
   'commitPolicy',
@@ -155,7 +126,6 @@ const PERSONAL_ANSWERS = new Set([
   'modelIds.light',
 ]);
 
-/** The subset of `answers` that is saved for the person, sorted so the file is diff-stable. */
 export function personalAnswers(answers: Answers): Answers {
   return Object.fromEntries(
     Object.entries(answers)
@@ -164,22 +134,10 @@ export function personalAnswers(answers: Answers): Answers {
   );
 }
 
-/** What the saved layer holds, for a caller that wants to report it before the merge hides it. */
 export async function savedUserConfig(): Promise<ConfigLayer> {
   return withoutIdentity(await readLayer(configFile()));
 }
 
-/**
- * The stamp's `config <sha256[:8]>` — what makes drift detectable on a later `doctor` run.
- *
- * The promise this keeps is **save what is hashed**, not "hash only what is already saved".
- * Before 2026-09-15 nothing persisted the answers at all, so `doctor` could only ever rebuild
- * a profile's defaults and every freshly rendered repo reported drift on its first run. The
- * other direction — dropping `answers` from the hash so it only covers the handful of fields
- * `.personal-config.json` already held — was rejected: the `practices.*` answers are the main
- * thing that changes rendered content, and a drift rule that cannot see a practice change is
- * not worth the run.
- */
 export async function configHash(config: Config): Promise<string> {
   const stable = JSON.stringify({
     models: config.models,

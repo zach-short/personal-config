@@ -13,21 +13,8 @@ import type { Answers, Finding } from '../../lib/types.ts';
 
 const run = promisify(execFile);
 
-/**
- * What every session in this repo pays before its first question is read: the global
- * `CLAUDE.md`, every rule file with no `paths:` scope, the project `CLAUDE.md`, the project's
- * auto-memory index, and whatever the session banner prints. A measurement on 2026-10-13 put new
- * chats at 92k–130k tokens on turn one, and the cause was not these files' own size but the
- * "read X in full" orders inside them. This rule watches the half that is always loaded, so an
- * order or a pasted section that creeps back in shows up as a number rather than as a slow chat.
- *
- * 8000 tokens is roughly four pages of instructions — enough for a global file, a handful of
- * rules and a project router, and well short of the point where the always-on layer competes
- * with the work. Override it per repo with the `doctor.alwaysOnCeiling` answer.
- */
 export const ALWAYS_ON_CEILING = 8000;
 
-/** chars/4 is the usual rough rate for English prose; this rule needs a trend, not a bill. */
 const CHARS_PER_TOKEN = 4;
 
 export type WeightPart = { label: string; chars: number };
@@ -53,7 +40,6 @@ export async function weightParts(root: string): Promise<WeightPart[]> {
   );
 }
 
-/** A rule file scoped with `paths:` frontmatter loads only when a matching file is touched. */
 async function unscopedRules(): Promise<string[]> {
   const dir = claudeRulesDir();
   const names = await readdir(dir).catch(() => []);
@@ -73,11 +59,6 @@ async function fileWeight(path: string): Promise<WeightPart | null> {
   return { label: contractHome(path), chars: (await readText(path)).length };
 }
 
-/**
- * The banner is measured by running it, because what it costs is what it prints, not its
- * source. It runs from the repo root, which is where the harness runs it. A banner that fails or
- * hangs counts as zero: this rule measures weight, and a broken hook is a different finding.
- */
 async function bannerWeight(root: string): Promise<WeightPart | null> {
   const script = join(claudeHooksDir(), 'session-banner.sh');
   if (!(await exists(script))) return null;

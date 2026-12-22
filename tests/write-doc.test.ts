@@ -1,16 +1,3 @@
-/**
- * write-doc-ste Phase 2: the `write-doc` question and `~/.claude/skills/write-doc/`.
- *
- * The promises from `docs/incomplete/write-doc-ste/DESIGN.md`. D5: asked of non-code work on both
- * weights and never of code. D10: not asked, and not rendered, under `skills: none`. D9: an absent
- * answer reads `yes` in the wizard's default and in the renderer's own fallback. BD-2: a saved
- * `writeDoc: yes` renders nothing on a later code run. D6 and BD-4: one folder of three files, the
- * skill stamped below its frontmatter and the script executable. Design hazard 4: the STE report
- * is rendered only where the chat rule was.
- *
- * Every negative case is rendered with the answers that would otherwise produce the folder, so a
- * renderer that wrote it unconditionally fails here rather than passing on what is absent.
- */
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { catalogPath } from '../src/lib/catalog.ts';
@@ -57,7 +44,6 @@ async function file(answers: Answers, path: string): Promise<PlannedFile> {
   return found;
 }
 
-/** Text with its line wrapping undone, so an assertion does not pin where it wraps. */
 function flat(text: string): string {
   return text.replace(/\s+/g, ' ');
 }
@@ -130,7 +116,6 @@ describe('D9: an absent answer reads yes, wherever it is read', () => {
     expect(storedProfileDefault('writeDoc')).toBeNull();
   });
 
-  /** G12: the site's `defaultAnswer` reads `recommended` and nothing else. */
   test('the terminal and the site start on the same answer', async () => {
     const catalog = (await Bun.file(catalogPath()).json()) as Catalog;
     const onSite = catalog.questions

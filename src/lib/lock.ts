@@ -15,7 +15,6 @@ export type LockOptions = { waitMs?: number; staleMs?: number; now?: () => numbe
 const WAIT_MS = 10_000;
 const STALE_MS = 10 * 60 * 1000;
 const POLL_MS = 50;
-/** A lock file with nothing in it yet belongs to a process between its `open` and its write. */
 const EMPTY_GRACE_MS = 5_000;
 
 export async function withLock<T>(
@@ -37,8 +36,6 @@ async function take(path: string, options: LockOptions): Promise<void> {
   while (!(await create(path, now()))) {
     const holder = await readHolder(path);
     if (holder === null || isStale(holder, now(), options.staleMs ?? STALE_MS)) {
-      // Between this read and the unlink a fresh holder could appear; the window is microseconds
-      // wide and opens only after a crash left a stale file behind.
       await unlink(path).catch(() => undefined);
       continue;
     }
@@ -47,7 +44,6 @@ async function take(path: string, options: LockOptions): Promise<void> {
   }
 }
 
-/** `pid` is 0 for a file that holds no pid yet; `at` is then the file's own time. */
 type Holder = { pid: number; at: number };
 
 async function create(path: string, nowMs: number): Promise<boolean> {
@@ -60,7 +56,6 @@ async function create(path: string, nowMs: number): Promise<boolean> {
   }
 }
 
-/** Null when the file is gone, or when it never got its pid and is past the grace period. */
 async function readHolder(path: string): Promise<Holder | null> {
   const [text, info] = await Promise.all([
     readText(path).catch(() => null),
@@ -79,7 +74,6 @@ function isStale(holder: Holder, nowMs: number, staleMs: number): boolean {
   return nowMs - holder.at > staleMs;
 }
 
-/** Signal 0 tests for the process without touching it; EPERM means it exists under another user. */
 function alive(pid: number): boolean {
   try {
     process.kill(pid, 0);

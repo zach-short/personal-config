@@ -10,7 +10,6 @@ import type { PlannedChange } from '../lib/write-plan.ts';
 import { askPhase } from '../phases/run.ts';
 import { finish, planEverything } from './setup.ts';
 
-/** The rail `global` draws: the person's questions, then the one preview and write. */
 export const GLOBAL_FLOW: Flow = {
   view: 'global',
   steps: ['About you', 'Review', 'Write', 'Done'],
@@ -28,11 +27,6 @@ export const GLOBAL_FLOW: Flow = {
   ],
 };
 
-/**
- * `personal-config global`: the answers that belong to the person, and only the files outside
- * every folder (`~/.claude`, `~/.config/personal-config`). Folders get their answers from a
- * profile (`personal-config profile`), so this is asked once per machine, not once per folder.
- */
 export async function runGlobal(cli: Cli, frame?: SetupFrame): Promise<number> {
   const interactive = frame !== undefined || (process.stdin.isTTY === true && !cli.yes);
   const prompter: Prompter = frame?.ask ?? (interactive ? clackPrompter() : defaultsPrompter());
@@ -47,7 +41,6 @@ export async function runGlobal(cli: Cli, frame?: SetupFrame): Promise<number> {
   return 0;
 }
 
-/** With no target nothing lands in a folder; the filter makes that a rule, not a result. */
 function globalOnly(changes: PlannedChange[]): PlannedChange[] {
   return changes.filter((c) =>
     [claudeDir(), configDir()].some((dir) => under(c.file.path, dir)),

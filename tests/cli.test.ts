@@ -37,7 +37,6 @@ describe('--dry-run', () => {
       expect(result.stdout).toContain('This run would write:');
       expect(result.stdout).toContain('--dry-run: nothing was written.');
 
-      // The only thing in the sandbox home should be nothing.
       const left = await readdir(home).catch(() => []);
       expect(left).toEqual([]);
     } finally {
@@ -53,7 +52,6 @@ describe('--dry-run', () => {
         ['setup', '--profile', 'zach', '--yes', '--dry-run', '--projects-dir', fixtures],
         { HOME: home },
       );
-      // bun-monorepo's remote owner is `fixture-owner`, which is nobody's login here.
       expect(result.stdout).toContain('untracked mode');
       expect(result.stdout).toContain('CLAUDE.local.md');
       expect(result.stdout).not.toMatch(/^\s+CLAUDE\.md\s/m);
@@ -68,8 +66,6 @@ describe('help and version', () => {
     const result = await run([]);
     expect(result.code).toBe(0);
     expect(result.stdout).toContain('personal-config setup');
-    // The claim is load-bearing, so it is asserted with its one exception rather than without:
-    // `--from <url|id>` and `update` fetch, and a promise that no longer holds is worse than none.
     expect(result.stdout).toContain('Nothing leaves your machine');
     expect(result.stdout).toContain('--from <url|id> and update are the exceptions');
   });

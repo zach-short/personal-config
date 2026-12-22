@@ -13,7 +13,6 @@ import {
 } from './repo-config.ts';
 import type { RepoScan, TargetKind, WorkProfile } from './types.ts';
 
-/** Marker file → language. First match per language wins; a repo can report several. */
 const LANGUAGE_MARKERS: Array<[string, string]> = [
   ['package.json', 'typescript'],
   ['tsconfig.json', 'typescript'],
@@ -34,7 +33,6 @@ const LOCKFILES: Array<[string, string]> = [
 
 const MIGRATION_DIRS = ['migrations', 'supabase/migrations', 'db/migrate'];
 
-/** A project folder fixes the profile the way a ledger does (standard §0.2). */
 const FOLDER_MARKERS = ['docs/incomplete'];
 const DOC_MARKERS = [
   'docs/incomplete',
@@ -45,17 +43,6 @@ const DOC_MARKERS = [
   'AGENTS.md',
 ];
 
-/**
- * The directory each ecosystem above writes for itself. Every entry is the generated
- * counterpart of a marker this scanner already reads — `node_modules` beside the lockfiles in
- * `LOCKFILES`, `target` beside `Cargo.toml`, `vendor` beside `go.mod`, `Pods` and
- * `DerivedData` beside `Package.swift` — which is what keeps it one bounded list rather than
- * an open-ended catalogue of directories somebody disliked. It grows when the scanner learns a
- * new ecosystem, and not otherwise.
- *
- * Consulted for plain directories only. A git repo is a candidate on the strength of its
- * `.git` whatever it is called, exactly as it was at 0.2.6.
- */
 const TOOL_DIRS = new Set([
   'node_modules',
   'dist',
@@ -71,18 +58,6 @@ const TOOL_DIRS = new Set([
   'site-packages',
 ]);
 
-/**
- * Discovery finds git repos *and* plain directories, each tagged (setup-tracks `DESIGN.md`
- * D5): some of a person's work is in git and some of it is a folder on disk, and the folders
- * were invisible to `setup` until now.
- *
- * Dropping the `isGitRepo` filter means every directory one level down qualifies unless
- * something says otherwise, so `admitsFolder` is what says otherwise. Its rule is the existing
- * "not hidden" test extended twice rather than a parallel exclusion list: a directory is not a
- * candidate if a *tool* made it (`TOOL_DIRS`), and not a candidate if it is empty of anything a
- * person would see. A git repo skips both tests — `.git` is the declaration, and an empty repo
- * is still a repo somebody made on purpose.
- */
 export async function scanProjectsDir(dir: string): Promise<RepoScan[]> {
   const root = expandHome(dir);
   const entries = await readdir(root, { withFileTypes: true }).catch(() => []);
@@ -99,7 +74,6 @@ export async function scanProjectsDir(dir: string): Promise<RepoScan[]> {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** Not a tool's directory, and not empty of anything a person put there. */
 async function admitsFolder(path: string, name: string): Promise<boolean> {
   if (TOOL_DIRS.has(name)) return false;
   const entries = await readdir(path).catch(() => []);
@@ -168,7 +142,6 @@ export async function scanRepo(path: string, kind: TargetKind = 'git'): Promise<
 
 type AdoptedDocs = Pick<RepoScan, 'ledgerDoc' | 'boardDoc'>;
 
-/** Adopted under its own name: a rename would break every citation already pointing at it. */
 function adoptedDocs(names: DocNames, existingDocs: string[]): AdoptedDocs {
   return {
     ledgerDoc: existingDocs.includes(names.ledger) ? names.ledger : null,
@@ -207,7 +180,6 @@ async function detectPresent(path: string, names: string[]): Promise<string[]> {
 
 async function exists(path: string): Promise<boolean> {
   if (await isFile(path)) return true;
-  // `isFile` is false for a directory, so probe for one separately.
   return readdir(path)
     .then(() => true)
     .catch(() => false);

@@ -1,8 +1,3 @@
-/**
- * Named profiles: the store, the presets, the manager's screens, and `profile apply` setting up
- * many folders in one batch that `doctor` then reads back clean. Every home and folder is a temp
- * directory; the CLI runs are the real bin in a child with `HOME` pointed at one.
- */
 import { afterEach, describe, expect, test } from 'bun:test';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -129,7 +124,6 @@ describe('the manager, through the frame', () => {
     const home = await tempDir('pc-home-');
     process.env.HOME = home;
     try {
-      // The list starts with only `+ New profile` and Done; once saved, Done is two rows down.
       const driven = drive((screen) => {
         if (screen.includes('Heavy setup  ·  any model'))
           return `${KEY.down}${KEY.down}${KEY.enter}`;
@@ -191,7 +185,6 @@ describe('global, then a profile applied to many folders', () => {
       expect(listed).toContain('Heavy setup — any model, 2 folders');
       expect(await cli(['doctor', a, b], home, root)).toContain('no findings');
       const again = await cli(['profile', 'apply', 'heavy-setup', a, '--dry-run'], home, root);
-      // Part 0's prompt names the docs it now finds there, as an `init` re-run does.
       expect(again).toContain('.personal-config.json  — per-repo config  [unchanged]');
     } finally {
       await cleanup(root);

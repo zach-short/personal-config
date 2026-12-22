@@ -3,7 +3,6 @@ import { join } from 'node:path';
 
 const HOOK = join(import.meta.dir, '..', 'templates', 'hooks', 'delete-guard.sh');
 
-/** Exit 2 is what Claude Code reads as "blocked"; 0 lets the tool call through. */
 const BLOCKED = 2;
 const ALLOWED = 0;
 
@@ -25,15 +24,6 @@ async function guard(toolInput: Record<string, unknown>): Promise<number> {
   return (await fire(toolInput)).code;
 }
 
-/**
- * The commit guard's analogue for work that is not in a repository (setup-tracks `DESIGN.md`
- * D25, ratified 2026-09-22). The verb table is the only thing that differs: a repo's
- * irreversible step is a commit, and a folder's is a delete.
- *
- * The cases below are the commit guard's own, transposed — every form its parser sees
- * `git commit` in, this one must see `rm` in — because the parser is copied rather than
- * reinvented (G34), and a copy that drifts is worth less than no copy at all.
- */
 describe('the delete guard blocks what it claims to', () => {
   const blocked: Array<[string, string]> = [
     ['a bare delete', 'rm notes.md'],
@@ -65,8 +55,6 @@ describe('the delete guard blocks what it claims to', () => {
 
 describe('the delete guard lets through what deletes nothing', () => {
   const allowed: Array<[string, Record<string, unknown>]> = [
-    // Lesson 1 of the commit guard's header, transposed: the payload carries the tool's own
-    // description, and matching it blocked a plain `ls`.
     [
       'a command whose description mentions a delete',
       { command: 'ls -la', description: 'look before we rm the drafts folder' },
@@ -86,12 +74,6 @@ describe('the delete guard lets through what deletes nothing', () => {
   }
 });
 
-/**
- * §10.6 reserves these deliberately: `trash`, `find -delete` and `git clean` are recorded in the
- * long form as **not caught**, because a guard that grows by objection becomes the parallel
- * exclusion list D5 refused. They are asserted here so that adding one later is a decision
- * someone takes against a red test, rather than a quiet widening of the verb table.
- */
 describe('the delete guard stops where the design says it stops', () => {
   const reserved: Array<[string, string]> = [
     ['find -delete', 'find . -name "*.tmp" -delete'],

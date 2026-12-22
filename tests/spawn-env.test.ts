@@ -35,7 +35,6 @@ async function tsFilesUnder(dir: string): Promise<string[]> {
   return found.flat();
 }
 
-/** Strips block and line comments, so prose naming a function is not code calling it. */
 function stripComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
 }

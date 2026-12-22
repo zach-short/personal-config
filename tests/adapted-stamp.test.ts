@@ -1,11 +1,3 @@
-/**
- * The adapted state (stamp-provenance `DESIGN.md` D1): one trailing word on the stamp line that
- * withdraws the tool's permission to overwrite while keeping every provenance field readable.
- * The two readers are the whole surface (G2): the guard in `write-plan.ts` must refuse the file,
- * and the drift rule must go on reporting it — the pair board row 68's "done when" asks for by
- * name. The last block here is that pair, with the plain half beside it so the marker is shown
- * to be the one thing that makes the difference.
- */
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { runDoctorOn } from '../src/doctor/index.ts';
@@ -66,22 +58,13 @@ describe('the stamp line, with and without the marker', () => {
     expect(readStamp(stampLine(PLAIN, 'sh'))?.adapted).toBe(false);
   });
 
-  /** H4: a new field must not reach the date, or every re-run rewrites every file again. */
   test('two adapted renderings that differ only by date are the same file', () => {
     const monday = withStamp(BODY, ADAPTED);
     const tuesday = withStamp(BODY, { ...ADAPTED, date: '2026-09-24' });
     expect(sameButForStampDate(monday, tuesday)).toBe(true);
-    // The marker is a provenance claim, and a difference in one is never forgiven.
     expect(sameButForStampDate(monday, withStamp(BODY, PLAIN))).toBe(false);
   });
 
-  /**
-   * D1's deciding fact (G8), pinned against the pattern 0.5.0 shipped rather than reasoned
-   * about: an older CLI must see *no stamp* on an adapted file — and so leave it alone — rather
-   * than parse the provenance and overwrite the one file it must not touch. The literal below is
-   * `STAMP_PATTERN` at commit `52898d1` (`git show 52898d1:src/lib/stamp.ts`), the last release
-   * before the marker existed.
-   */
   test('the 0.5.0 reader rejects an adapted line outright, in both spellings', () => {
     const shipped =
       /personal-config v(\S+) · (\d{4}-\d{2}-\d{2}) · config ([0-9a-f]{8}) · standard v(\S+?)\s*(?:-->)?$/m;
@@ -158,7 +141,6 @@ describe('an adapted file is refused by the guard and still reported by the drif
 
   test('the drift rule: an adapted file at the installed standard is silent, and a render is never consulted', () => {
     const text = withStamp(BODY, ADAPTED);
-    // A render that differs — as it always would for an adapted file — must not become a finding.
     const findings = stampDrift(doc('x.md', text), {
       standardVersion: '1.0.0',
       rendered: 'something else entirely',
@@ -193,7 +175,6 @@ describe('an adapted file is refused by the guard and still reported by the drif
     }
   });
 
-  /** The plain half of the pair: same file, no marker — written, and its lag is not advisory. */
   test('the same file with a plain stamp is written, and its lag fails the run', async () => {
     const dir = await tempDir('pc-adapted-');
     try {

@@ -1,10 +1,3 @@
-/**
- * The boundaries where parsed JSON becomes a typed value (`docs/conventions-ts.md` T1) — and the
- * one among them that was a security hole. `--from` merged whatever a fetched document said,
- * `identity` included, and `setup` preferred that identity to the login `gh` proves; so a
- * profile handed out by anyone could name you the owner of a repository you do not own, and the
- * ownership guard would then write tracked files into it. Found 2026-09-17.
- */
 import { describe, expect, test } from 'bun:test';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -31,7 +24,6 @@ describe('identity is never read from a document handed over', () => {
       const config = await loadConfig(parseCli(['setup', '--from', path]), null);
 
       expect(config.identity.githubLogin).toBeNull();
-      // The rest of the document still lands: only the claim about who you are is dropped.
       expect(config.answers.mode).toBe('solo');
     } finally {
       await cleanup(dir);
@@ -104,10 +96,6 @@ describe('a config layer is narrowed, not cast', () => {
 });
 
 describe('a backup manifest is narrowed before undo trusts it', () => {
-  /**
-   * Stamped far in the future so it is the newest directory `latestBackup` sees, and removed
-   * in `finally` so no later test in the run finds it there.
-   */
   test('violates: a manifest.json that is not one is refused, naming its path', async () => {
     const dir = join(backupsDir(), '9999-12-31T23-59-59-000');
     await mkdir(dir, { recursive: true });

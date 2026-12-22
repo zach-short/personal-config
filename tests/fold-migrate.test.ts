@@ -8,17 +8,10 @@ import { logLines } from '../src/lib/log.ts';
 import { repoRoot } from '../src/lib/paths.ts';
 import { cleanup, tempDir } from './helpers.ts';
 
-/**
- * `fold migrate` (per-item-board `DESIGN.md` D5): the one command that rewrites a live board and
- * ledger wholesale. The hazard is text the migration loses or misplaces, which no gate sees in an
- * untracked file, so each case below reads the text back where it should have landed.
- */
-
 const CLI = join(repoRoot(), 'src', 'cli.ts');
 const SPAWN_TIMEOUT = 30_000;
 const DATE = '2026-10-15';
 
-/** Item 5 carries a nested `#### SCOPE`, the case `headingBlock` exists for; 1.5 is decimal. */
 const BOARD = `# Board
 
 Status vocabulary: \`OPEN\` · \`DONE, HANDOFF n\` · \`COMMITTED, HANDOFF n, <hash>\`.
@@ -103,7 +96,6 @@ describe('migrateFold, the board', () => {
     expect(migration.closed[0]?.text).toContain('The first prompt.');
   });
 
-  /** §2.3: its code is not in a commit yet, so its prompt is kept live as its own file. */
   test.each(['DONE, HANDOFF 1', 'DONE — HANDOFF 1'])(
     'a `%s` section becomes its own file, not a closed one',
     (status) => {
@@ -267,7 +259,6 @@ describe('fold migrate, end to end', () => {
         const { code } = await run(repo.dir, ['fold', 'migrate', '--force'], repo.home);
         expect(code).toBe(0);
 
-        // `readdir` order is the filesystem's: sorted on macOS, not on Linux (CI).
         expect((await readdir(join(repo.dir, 'passoff'))).sort()).toEqual([
           '1.5-patch-the-first-thing.md',
           '5-build-the-scoped-thing.md',

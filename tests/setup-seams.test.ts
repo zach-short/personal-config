@@ -1,11 +1,3 @@
-/**
- * The two seams `init` needs from `setup` (init-command Phase 1), pinned before `init` exists.
- *
- * `finish` returns how a run ended and leaves the ending to its caller (BD-4), because `init`
- * keeps no checkpoint and must not discard an unfinished `setup` run by reaching its own end
- * (PLAN §0 F10). And `config.json` records the `you` answers the global files were rendered from
- * under `globalAnswers` (D10, BD-10), a record that neither the merge nor the stamp hash reads.
- */
 import { describe, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,7 +10,6 @@ import type { PlannedChange } from '../src/lib/write-plan.ts';
 import { renderUserConfig } from '../src/render/user-config.ts';
 import { cleanup, DEFAULT_ANSWERS, tempDir, testContext, withTty } from './helpers.ts';
 
-/** `X2`: `home()` reads `$HOME` on every call, so the checkpoint lands in a home this test owns. */
 async function inTempHome<T>(body: () => Promise<T>): Promise<T> {
   const previous = process.env.HOME ?? '';
   const dir = await tempDir('pc-home-');
@@ -31,7 +22,6 @@ async function inTempHome<T>(body: () => Promise<T>): Promise<T> {
   }
 }
 
-/** `finish` reports through `say`; these tests read the outcome and the disk, not the lines. */
 async function quietly<T>(run: () => Promise<T>): Promise<T> {
   const original = console.log;
   console.log = () => {};
@@ -52,17 +42,11 @@ function newFile(path: string, contents: string): PlannedChange {
   };
 }
 
-/** The same file, already on disk with these bytes: the plan an unchanged re-run makes. */
 function currentFile(path: string, contents: string): PlannedChange {
   return { ...newFile(path, contents), before: contents, summary: '+0 -0' };
 }
 
 describe('finish leaves the ending to its caller (BD-4, F10)', () => {
-  /**
-   * `written` and `already-current` are the two endings `retiresCheckpoint` retires. At
-   * `0214402`, `finish` ended through `endRun` and deleted `run.json` on both, so an `init` that
-   * called it would throw away a `setup` run the person had left half answered.
-   */
   test('a run that writes its files keeps the checkpoint on disk', async () => {
     await inTempHome(async () => {
       const dir = await tempDir('pc-seam-');

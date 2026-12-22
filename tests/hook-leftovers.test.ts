@@ -1,13 +1,3 @@
-/**
- * `setup` prunes the `settings.json` entries no target wants and removes the scripts nothing still
- * runs (setup-hook-leftovers D1 to D3, PLAN.md Phase 1). A non-code run used to leave the delete
- * guard on `rm` in every later code session, with no message that pointed back at `setup`.
- *
- * Most cases are the real bin in a child process with `HOME` pointed at a temp directory this file
- * made. The cases that need a plan and no write call `planEverything`, with `$HOME` pointed at
- * their own temp directory for the duration. A case that reached the real home would edit the
- * developer's `settings.json`, so each home is checked to be under the temp directory first.
- */
 import { describe, expect, test } from 'bun:test';
 import { mkdir, readdir, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -45,7 +35,6 @@ async function cli(args: string[], home: string): Promise<Run> {
   return { code: await proc.exited, stdout };
 }
 
-/** A fresh home under the temp directory, refused if it is anywhere else. */
 async function freshHome(): Promise<string> {
   const home = await tempDir('pc-hook-leftovers-');
   expect(home.startsWith(tmpdir())).toBe(true);
@@ -53,7 +42,6 @@ async function freshHome(): Promise<string> {
   return home;
 }
 
-/** The starter profile with every hook, every skill and the write-doc check on every save. */
 async function profile(home: string, name: string, answers: Answers): Promise<string> {
   const starter = JSON.parse(await readText(join(repoRoot(), 'profiles', 'starter.json')));
   starter.answers = {
@@ -72,7 +60,6 @@ async function profile(home: string, name: string, answers: Answers): Promise<st
   return path;
 }
 
-/** One `setup --from` run into an empty projects directory of its own: global files only. */
 async function setup(home: string, answers: Answers, extra: string[] = []): Promise<Run> {
   const name = `run-${Math.random().toString(36).slice(2)}`;
   const projects = join(home, name);
@@ -86,7 +73,6 @@ async function setup(home: string, answers: Answers, extra: string[] = []): Prom
   return run;
 }
 
-/** `exists` answers for files only, so a folder needs its own check. */
 async function isFolder(path: string): Promise<boolean> {
   return stat(path)
     .then((entry) => entry.isDirectory())
@@ -117,14 +103,12 @@ async function writeSettings(home: string, body: Settings): Promise<void> {
   await writeFile(settingsPath(home), `${JSON.stringify(body, null, 2)}\n`);
 }
 
-/** Every command under one event, in the order the file holds them. */
 function commands(body: Settings, event: string): string[] {
   return (body.hooks?.[event] ?? []).flatMap((entry) =>
     ((entry as { hooks?: { command?: string }[] }).hooks ?? []).map((h) => h.command ?? ''),
   );
 }
 
-/** The catalog entry of one script, as `settingsMerge` writes it under a given home. */
 function bashEntry(home: string, script: string): Record<string, unknown> {
   return { matcher: 'Bash', hooks: [{ type: 'command', command: hook(home, script) }] };
 }
@@ -182,7 +166,6 @@ describe('a later run prunes the entries it no longer wants (D1)', () => {
       expect(commands(await settings(home), 'PreToolUse')).toContain(
         hook(home, 'commit-guard.sh'),
       );
-      // Its bytes change with the stamp's config hash, so only its presence is pinned.
       expect(await exists(hook(home, 'commit-guard.sh'))).toBe(true);
       expect(await exists(hook(home, 'commit-policy'))).toBe(true);
     } finally {
@@ -203,7 +186,6 @@ describe('a later run prunes the entries it no longer wants (D1)', () => {
       expect(after.theme).toBe('dark');
       expect(await isFolder(hooksDir(home))).toBe(false);
       expect(await isFolder(join(home, '.claude', 'hooks'))).toBe(true);
-      // `wantsWriteDoc` still holds, so the script is rendered and stays without its entry.
       expect(await exists(join(writeDocDir(home), 'check.sh'))).toBe(true);
     } finally {
       await cleanup(home);
@@ -489,7 +471,6 @@ describe('the plan, read without a write', () => {
     adapted: false,
   };
 
-  /** Seeds every entry and every stamped script, plans with `$HOME` there, then puts it back. */
   async function planIn<T>(
     home: string,
     answers: Answers,

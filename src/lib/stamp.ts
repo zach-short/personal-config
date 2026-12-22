@@ -1,24 +1,8 @@
-/**
- * Every generated file carries one stamp line. It carries two claims that used to be one
- * (stamp-provenance `DESIGN.md` G1): that this tool may overwrite the file, and where the file
- * came from — the CLI version, the date, a hash of the answers, the standard's version. The
- * `adapted` marker is what splits them: a file marked adapted keeps its provenance and withdraws
- * the permission, so `doctor` can still say which standard it came from while no re-run touches
- * it (D1).
- */
-
 export type StampParts = {
   version: string;
   date: string;
   configHash: string;
   standardVersion: string;
-  /**
-   * Whether the file is the repo's own — rewritten by a Part 0 session, or claimed by its owner
-   * — rather than this tool's to replace. Required rather than optional for the reason
-   * `ModelTiers.light` is: the one silent failure this field can have is a writer leaving it out
-   * and a reader taking absence for `false`, and a required field makes both a type error. Every
-   * renderer writes `false`; only `doctor --fix` and a person's editor write `true`.
-   */
   adapted: boolean;
 };
 
@@ -39,8 +23,6 @@ const STYLES: Record<string, CommentStyle> = {
   ts: { open: '//', close: '' },
   sh: { open: '#', close: '' },
   yml: { open: '#', close: '' },
-  // A plain data file a shell script reads, such as the commit guard's `commit-policy`. Its own
-  // key rather than `sh`, because `planned()` makes every `sh` file executable.
   conf: { open: '#', close: '' },
 };
 
@@ -107,22 +89,6 @@ export function stampAfterFrontmatter(source: string, stamp: string): string {
 const STAMP_PATTERN =
   /personal-config v(\S+) · (\d{4}-\d{2}-\d{2}) · config ([0-9a-f]{8}) · standard v(\S+?)( · adapted)?\s*(?:-->)?$/m;
 
-/**
- * The one line a stamp may sit on, by index into `lines` — or `null` where the file's shape
- * leaves no such line. These are the positions the three writers use and no others (H10):
- * `withStamp` and `markAdapted` put it on line 1, or on line 2 below a shebang
- * (`stampAfterShebang`); `stampAfterFrontmatter`, in this module, puts it below a
- * frontmatter block, after the blank line it leaves.
- *
- * A stamp-shaped line anywhere else is prose — a board quoting one in a prompt, a README
- * documenting the format — and reading it as the file's own made both readers wrong at once: the
- * guard overwrote a person's file that merely quoted a stamp, and refused a write whose contents
- * did, while `doctor` re-rendered and compared a file this tool never produced. Anchoring is what
- * makes "has a stamp" mean "was stamped".
- *
- * A frontmatter block with no closing `---` has no stamp line: `stampAfterFrontmatter` would have
- * prepended one, so line 1 would be the stamp and not the `---`.
- */
 function stampIndex(lines: string[]): number | null {
   const first = lines[0]?.trimEnd() ?? '';
   if (first.startsWith('#!')) return 1;
@@ -153,7 +119,6 @@ export function readStamp(contents: string): StampParts | null {
   return findStamp(contents)?.parts ?? null;
 }
 
-/** `text` with the line at `index` passed through `change`, every other byte kept. */
 function replaceLine(text: string, index: number, change: (line: string) => string): string {
   const lines = text.split('\n');
   const line = lines[index];
@@ -166,14 +131,6 @@ export function isOurs(contents: string): boolean {
   return readStamp(contents) !== null;
 }
 
-/**
- * `text` carrying an adapted stamp, whichever of three states it started in: a stamp already
- * marked comes back as it was; a plain stamp gains the marker in place and keeps every field it
- * had, because those fields are what the tool wrote and the header the fix keyed on may disagree
- * with them; no stamp at all gets `line` — an adapted stamp the caller rendered — where
- * `withStamp` would have put one. Every byte after the stamp line is kept in all three, which is
- * what lets the write guard admit this one write to a file this tool did not produce (D3).
- */
 export function markAdapted(text: string, line: string): string {
   const stamp = findStamp(text);
   if (stamp === null) return stampAfterShebang(text, line);
@@ -185,17 +142,6 @@ export function markAdapted(text: string, line: string): string {
   );
 }
 
-/**
- * The stamp's date field, and only it, blanked — so two renderings of the same file can be
- * compared for everything except when they were written.
- *
- * Only on the line `stampIndex` names, for the reason `readStamp` is (H10). "The first match"
- * was the same bet with a hole in it: a file with no stamp of its own — a board, which `edit()`
- * rewrites in place — has its first *quoted* stamp blanked instead, so an edit whose only change
- * was a date inside that quote compared equal to the file on disk and was silently dropped. The
- * date pattern stays its own and looser than `STAMP_PATTERN` on purpose: it stops at `config`, so
- * a field appended after the standard version never desynchronises it (H4).
- */
 function blankStampDate(text: string): string {
   const index = stampIndex(text.split('\n'));
   if (index === null) return text;
@@ -204,21 +150,6 @@ function blankStampDate(text: string): string {
   );
 }
 
-/**
- * Whether two versions of a file differ by nothing but the stamp's date.
- *
- * A re-run renders *today* into every stamp, so on any day after the first, a file whose body
- * is byte-identical still differs from the one on disk by that one field. That was enough to
- * make `before !== after` true for every generated file, which meant every re-run backed up and
- * rewrote all of them — a "nothing changed" run that produced a full backup directory and
- * nineteen rewritten files, and an `undo` whose whole manifest was date churn.
- *
- * **Only the date is forgiven.** Version, config hash and standard version are the stamp's
- * claims about *provenance*, not about timing: a file whose config hash moved really did come
- * from different answers, and `doctor`'s stamp-drift rule reads that hash to say so. Forgiving
- * those would leave a file claiming answers that no longer produced it, with the rule that
- * exists to catch exactly that reading the stale value and passing.
- */
 export function sameButForStampDate(before: string, after: string): boolean {
   if (before.length === 0) return false;
   return blankStampDate(before) === blankStampDate(after);

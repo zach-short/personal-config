@@ -6,20 +6,8 @@ import { cleanup, tempDir } from './helpers.ts';
 
 const CLI = join(repoRoot(), 'src', 'cli.ts');
 
-/**
- * Bun's default per-test ceiling is 5 s, and every case here spawns the real bin plus five git
- * processes: about 220 ms on a quiet machine, 1.5 s under three concurrent suites, and past 5 s
- * once the machine is deep in swap and the runner itself stops being scheduled — that is the
- * flake of HANDOFF 38 and 46, and SIGSTOPping the spawned child for six seconds fails the
- * "no archive home" case by name against the default. The ceiling is raised rather than removed
- * so a child that genuinely hangs, waiting on a confirm say, still fails — just later. Passed
- * per case rather than via `setDefaultTimeout`: 1.2.9 measurably scopes that per file, but
- * Bun's own source calls it a process-global field, and what this file needs must not become
- * what the next file gets on an upgrade.
- */
 const SPAWN_TIMEOUT = 30_000;
 
-/** `test` under the ceiling above, for a case that drives the real bin — every case here. */
 function viaBin(name: string, fn: () => Promise<void>): void {
   test(name, fn, SPAWN_TIMEOUT);
 }
@@ -89,15 +77,6 @@ async function git(cwd: string, args: string[]): Promise<void> {
   await Bun.spawn(['git', ...args], { cwd, stdout: 'ignore', stderr: 'ignore' }).exited;
 }
 
-/**
- * Stdout and the exit code, which is all any case asserts on — and a refusal to return
- * anything else. On every path this file drives the bin exits 0 or 1 and writes nothing to
- * stderr, so a signal, another code or a word on stderr means the child died some other way:
- * a syntax error in a file another session was mid-edit, a kill, a crash. Those used to
- * surface as `expected 1, received 137` with the text that explained it already discarded.
- * Stderr is read alongside stdout rather than left piped and unread, so a chatty child can
- * never block on a full pipe.
- */
 async function run(cwd: string, args: string[]) {
   const home = await tempDir('pc-home-');
   const started = performance.now();
@@ -170,7 +149,6 @@ describe('archive — the plan, before anything moves', () => {
       const result = await run(repo, ['archive', 'week-grid']);
       expect(result.stdout).toContain('uncommitted change(s) under it');
       expect(result.stdout).toContain('git add docs/incomplete/week-grid');
-      // The repo's settled ritual: both blocks name the files (HANDOFF 14).
       expect(result.stdout).toContain(
         'git commit docs/incomplete/week-grid -m "close out week-grid"',
       );

@@ -1,9 +1,3 @@
-/**
- * `/autopilot` (delegate-autopilot Phase 2, board row 84). It is offered where `/delegate` is,
- * except on project folders, which keep no board (D22). Only a person can start it (D2), its
- * defaults are written once (D17, DIAL-11), its rundown has fixed sections in a fixed order (D13),
- * and a row after one this run did not commit waits or builds by the commit policy (D24).
- */
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { readText } from '../src/lib/disk.ts';
@@ -91,7 +85,6 @@ describe('what /autopilot says', () => {
       '25 points',
       '75%',
       '6, of which at most 4 are builders',
-      // Row 120: the ceiling under more, the heavy-build cap and the split.
       '1 for each whole GB of memory free at launch, at most 10 and never fewer than the default',
       '| Heavy-build cap under more | 2 at once |',
       '2 to 4 sub-rows that build at once, plus 1 integration sub-row that runs last',
@@ -104,7 +97,6 @@ describe('what /autopilot says', () => {
       expect(text.split(value), value).toHaveLength(2);
   });
 
-  // Autonomous-autopilot D2: under agent-pushes section 7 is retitled for the decider's answers.
   const seventhTitles: Array<[string, string]> = [
     ['print-blocks', '**Decisions waiting for the owner**'],
     ['agent-commits', '**Decisions waiting for the owner**'],
@@ -157,7 +149,6 @@ describe('what /autopilot says', () => {
     expect(text).not.toContain("builds from that row's worktree branch");
   });
 
-  /** Standard 2.2.0: a row behind a `DONE` one asks git before it is held, under either policy. */
   for (const policy of ['print-blocks', 'agent-commits'])
     test(`${policy}: a row written as DONE is checked against git before a row is held behind it`, async () => {
       const text = (await autopilot({ commitPolicy: policy })).replace(/\s+/g, ' ');
@@ -175,7 +166,6 @@ describe('what /autopilot says', () => {
     expect(text).toContain('No branch is pushed or merged.');
   });
 
-  /** Autonomous-autopilot Phase 1 (design 4.2): under agent-pushes a successor waits for a landing. */
   const LANDED = [
     "was signed off in this run is runnable once that row has landed (`/delegate`'s step 6): it builds from the base, which now holds the predecessor.",
     'A predecessor whose landing is held holds it.',
@@ -200,10 +190,6 @@ describe('what /autopilot says', () => {
     }
   });
 
-  /**
-   * Deep review of row 113, finding 5: under agent-pushes the rundown's last section has one
-   * title, and the fold's commit is step 4's, since no commit blocks are printed.
-   */
   test('passes: under agent-pushes section 11 has one title and the fold commits in step 4', async () => {
     const text = (await autopilot({ commitPolicy: 'agent-pushes' })).replace(/\s+/g, ' ');
     expect(text).toContain("rundown's first paragraph, and its commit is step 4's.");
@@ -222,20 +208,14 @@ describe('what /autopilot says', () => {
     expect(text).not.toContain('**Landed**');
   });
 
-  /** The six blocking findings of the Fable review, 2026-10-05, each pinned where it was fixed. */
   test('the Deep review fixes hold', async () => {
     const text = (await autopilot()).replace(/\s+/g, ' ');
     for (const phrase of [
-      // 1: a cap with rows still runnable ends the run once nothing is in flight.
       'When nothing is in flight after a cap, the run ends, whatever rows are still runnable.',
-      // 2: launches come before the stop rules on every wake.
       '6. **Launch.** Unless a cap is reached',
       '7. **Check the stop rules** (section 7).',
-      // 3: two runnable rows that overlap each other never launch together.
       'and no other row in the same launch.',
-      // 5: a builder's question for the owner holds the row unless it only implements a decision.
       'Anything else holds the row, with the question under **Held**, even when the builder finished.',
-      // 6: what the rundown needs survives a compaction in the state file.
       '- **Reports**: for each row',
       'Write `RUNDOWN.md` in the run folder from `STATE.md`',
     ])
@@ -243,11 +223,6 @@ describe('what /autopilot says', () => {
     expect(text).not.toContain('it is the first `OPEN` row of its lane');
   });
 
-  /**
-   * Per-item-board Phase 6 (D4): a run is not an item, so it writes one log line and no step; a
-   * builder writes neither; a "Waits on" item the fold took off the table still counts as done
-   * (D16). A 1.x board, which the same installed skill still meets, keeps the run's step.
-   */
   test('the run writes a log line, not a ledger step, on a 2.0.0 board', async () => {
     const text = (await autopilot()).replace(/\s+/g, ' ');
     for (const phrase of [
@@ -258,17 +233,11 @@ describe('what /autopilot says', () => {
       'Every item its "Waits on" names is `COMMITTED`, or has left the table at a fold.',
       'A `HELD`, `IN FLIGHT` or `DONE` row ahead of it holds it back.',
       "the close-out text where the item's file is untracked",
-      // /delegate lets a builder write its own close-out; the files rule must not stop it there.
       'Its own item file, where `/delegate` lets it write the close-out, is the one exception.',
     ])
       expect(text, phrase).toContain(phrase);
   });
 
-  /**
-   * Item 95, from the supervised run of 2026-10-15: the standing order to use `git -C` reached the
-   * builders, whose isolation refuses it on another worktree (findings 1 and 2), and `STATE.md`
-   * kept `pending` worktrees, lost an auditor's report and held `~08:2x` times (finding 4).
-   */
   test('item 95: agents run git from their own worktree, and each report updates STATE.md', async () => {
     const text = (await autopilot()).replace(/\s+/g, ' ');
     for (const phrase of [
@@ -351,7 +320,6 @@ describe('more agents in flight and the default split (row 120)', () => {
   });
 });
 
-/** The audit-first option (audit-skill DESIGN 4.2, 4.4, 4.5, 2026-10-15). */
 describe('the audit-first option', () => {
   test('the audit call comes before the first call, only where the lane file exists', async () => {
     const text = await autopilot();
@@ -394,11 +362,6 @@ describe('the audit-first option', () => {
   });
 });
 
-/**
- * Autonomous-autopilot Phase 2 (design D2 to D5, D9, 4.2): under agent-pushes the opening round
- * gains the Autonomy call, the wake decides a builder's question by severity, scope-first rows are
- * scoped in the run, and a wait on another board holds the run. The other policies render none of it.
- */
 describe('the Autonomy call and what it governs', () => {
   const AUTONOMY = [
     'all of them, including rows written during the run',
@@ -440,7 +403,6 @@ describe('the Autonomy call and what it governs', () => {
     const text = (await autopilot({ commitPolicy: 'agent-pushes' })).replace(/\s+/g, ' ');
     for (const phrase of AUTONOMY) expect(text, phrase).toContain(phrase);
     for (const value of DEFAULTS) expect(text.split(value), value).toHaveLength(2);
-    // The `2eff50c` rule stays, as the answer under question 8's other choice.
     expect(text).toContain(
       'Anything else holds the row, with the question under **Held**, even when the builder finished.',
     );
@@ -458,23 +420,15 @@ describe('the Autonomy call and what it governs', () => {
     }
   });
 
-  /** Row 113 fix round, items 1 to 4 and 6 to 8: each closes a way the run built or ran on wrongly. */
   const FIX_ROUND = [
-    // 1: an unreadable board is an unmet wait, never an absent item; the example uses the tokens.
     '(`PASSOFF.md` gives `passoff/`; no file there starts with `<n>-`). Read that board by path on every wake.',
     'Where the board file cannot be read, the wait is unmet, and the row goes under **Held** with the path.',
-    // 2: every decider can hold, and an added file joins the row's ownership.
     "Any decider that finds the question is the owner's returns that instead, and the row is held.",
     'Where it adds a file to the row, it also writes that file into the row\'s "Files it owns".',
-    // 3
     'Where the tier ceiling forbids a Deep decider, the row is held.',
-    // 4
     "writes **owner's call** before a question only the owner can answer, as `/passoff` says",
-    // 6
     'runnable for scoping when every other condition in section 2 holds',
-    // 7
     'at least one open wait on another board, on a row that would otherwise be runnable, holds',
-    // 8
     '**Autonomy call, always, after the second call where it is asked. Four questions.**',
   ];
 
@@ -511,16 +465,8 @@ describe('the Autonomy call and what it governs', () => {
   });
 });
 
-/**
- * Board row 127: the run records the owner's attention, so its rundown can state owner minutes
- * per row done, with what the figure does and does not measure. The research report on the
- * owner's first objective found no record of that attention; the wk run of 2026-10-16 kept one
- * by hand. Each sentence renders under every commit policy, so its violating case is the rendered
- * skill with that sentence moved out of its section, which the check must name.
- */
 describe("the owner's attention", () => {
   type Placed = { name: string; text: string; from: string; to: string };
-  // The clock reads come before the first call is described, so a lead reads them before it asks.
   const ROUND = { from: '## 3. The opening round', to: '**Audit call, before the first call' };
   const STATE = { from: '## 4. The run folder', to: '## 5. Launch' };
   const BUDGET = { from: '8. **Budget**', to: '9. **Not verified**' };
@@ -552,7 +498,6 @@ describe("the owner's attention", () => {
       ...STATE,
     },
     {
-      // Audit finding 1: a wake prompt arrives as a user turn, and counting it adds a message per wake.
       name: "what is not the owner's",
       text: "Only what the owner types here counts: the `/loop` prompt, a wake from `ScheduleWakeup`, a hook's feedback, a background agent's report and a message from another session, even one that relays the owner's words, are not the owner's messages.",
       ...STATE,
@@ -575,7 +520,6 @@ describe("the owner's attention", () => {
     },
   ];
 
-  /** The sentences not found between their two markers. */
   const misplaced = (text: string) =>
     OWNER.filter(({ text: sentence, from, to }) => {
       const start = text.indexOf(from);

@@ -2,13 +2,6 @@ import { duplicateSteps, type LedgerStep, ledgerSteps } from '../../lib/ledger.t
 import type { Finding } from '../../lib/types.ts';
 import type { Doc } from '../scan.ts';
 
-/**
- * Two sessions taking the same step number is the failure the "read the file for the next
- * number" rule exists to prevent — and a duplicate is invisible until something cites it.
- *
- * The log itself is parsed by `src/lib/ledger.ts`, which `handoff step` reads through as well,
- * so the number this reports as taken is the number that command refuses to hand out.
- */
 export const stepNumbers = {
   id: 'step-numbers',
   standardId: '§2.1',

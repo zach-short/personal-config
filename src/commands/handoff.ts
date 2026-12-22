@@ -17,20 +17,9 @@ import { say, short } from '../lib/ui.ts';
 
 const USAGE = 'usage: personal-config handoff step';
 
-/**
- * §2.1: take the next ledger number **by reading the file**, not by trusting one written
- * elsewhere. This reads the file.
- *
- * What it cannot do is reserve the number, and the board item that asked for this used the word
- * "reserve". Reserving means writing, and the only thing there is to write at this point is an
- * empty step — so it reports instead, and prints the file's modification time so a session that
- * has been thinking for ten minutes can tell whether the answer has gone stale underneath it.
- */
 export async function runHandoff(cli: Cli): Promise<number> {
   if (cli.paths[0] !== 'step') return refuse(USAGE);
 
-  // The ledger is read where the documents are, the main checkout from a worktree unless the
-  // worktree carries its own (`doc-roots.ts`); the branch a scaffold names is the one this runs in.
   const here = process.cwd();
   const { config, docs } = await docRoots(here);
   const { ledger } = await readDocNames(config);
@@ -66,11 +55,6 @@ async function report(checkout: string, path: string, steps: LedgerStep[]): Prom
   say(`\n${await scaffold(checkout, next, steps)}`);
 }
 
-/**
- * Said every time, because the failure it describes is invisible: two sessions a second apart
- * both read this file and both get the same number, and neither finds out until something cites
- * the step and lands on the other one's.
- */
 function caveat(next: number): string {
   return [
     `Reported, not reserved — nothing here writes, so a second session reading this file`,
@@ -94,7 +78,6 @@ function anomalies(steps: LedgerStep[]): string[] {
   ];
 }
 
-/** §2.1's own list of what a step names, as a line to fill rather than a paragraph to recall. */
 async function scaffold(checkout: string, next: number, steps: LedgerStep[]): Promise<string> {
   const branch = (await currentBranch(checkout)) ?? '<branch>';
   const previous = steps.at(-1);
@@ -111,12 +94,6 @@ async function scaffold(checkout: string, next: number, steps: LedgerStep[]): Pr
   ].join('\n');
 }
 
-/**
- * A migrated repo has no step log to number (per-item-board `DESIGN.md` D3, D5): what a step
- * recorded goes in the item file's close-out, and work that is not an item gets one log line.
- * It exits 0 and prints both shapes rather than refusing (BD-4), because sessions run this by
- * habit and a refusal reads as a broken tool. It still writes nothing.
- */
 async function frozen(checkout: string, ledger: string, frozenAt: number): Promise<string> {
   const branch = (await currentBranch(checkout)) ?? '<branch>';
   const date = today();

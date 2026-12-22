@@ -15,7 +15,6 @@ const HOOKS_DIR = claudeHooksDir();
 const GUARD = join(HOOKS_DIR, 'commit-guard.sh');
 const SETTINGS = claudeSettingsFile();
 
-/** A new file, which is what a first run plans: nothing on disk, and something to write. */
 function newFile(path: string, contents: string): PlannedChange {
   return {
     file: { path, contents, label: 'a planned file', strategy: 'overwrite' },
@@ -26,11 +25,6 @@ function newFile(path: string, contents: string): PlannedChange {
   };
 }
 
-/**
- * The `settings.json` merge a run plans beside the guard script, holding the entry that runs it.
- * The decline's snippet is read from this merge (board row 76), so a plan without one hands over
- * nothing, however many hook scripts it holds.
- */
 function guardMerge(): PlannedChange {
   const entry = { matcher: 'Bash', hooks: [{ type: 'command', command: GUARD }] };
   const contents = `${JSON.stringify({ hooks: { PreToolUse: [entry] } }, null, 2)}\n`;
@@ -47,11 +41,6 @@ async function settingsNow(): Promise<string | null> {
   return existsSync(SETTINGS) ? readFile(SETTINGS, 'utf8') : null;
 }
 
-/**
- * `finish` reports through `say`, which is `console.log`, so catching the lines is the only way
- * to read what a declined run told the person — and what it said is half the contract. The other
- * half is that no file appeared, which is the assertion that actually protects someone's repo.
- */
 async function captured(
   run: () => Promise<RunOutcome>,
 ): Promise<{ ended: RunOutcome; out: string }> {
@@ -102,7 +91,6 @@ describe('the decline path, through the seam that makes it drivable', () => {
       expect(out).toContain(cancelMessage());
       expect(help).not.toBe('');
       expect(out).toContain(help);
-      // The guarantee. `commitPlan` is not reached, so neither path exists afterwards.
       expect(existsSync(doc)).toBe(false);
       expect(existsSync(GUARD)).toBe(false);
       expect(await settingsNow()).toBe(settings);
@@ -114,10 +102,6 @@ describe('the decline path, through the seam that makes it drivable', () => {
     }
   });
 
-  /**
-   * Without this the assertion above is satisfied by a plan that could never have written
-   * anything, and "nothing was written" would be true of a decline and of a bug alike.
-   */
   test('yes at the same confirm writes both — so the decline is a refusal, not an empty plan', async () => {
     const dir = await tempDir('pc-decline-seam-');
     const doc = join(dir, 'AGENTS.md');
@@ -139,14 +123,6 @@ describe('the decline path, through the seam that makes it drivable', () => {
     }
   });
 
-  /**
-   * The half of `confirmBatch`'s contract that calling it directly cannot pin: that `finish`
-   * calls it *unconditionally*. `interactive` is `isTTY && !cli.yes`, so under `--yes` in a
-   * terminal the old gate skipped the confirm and wrote — the 2026-09-17 finding. Put an
-   * `interactive &&` back in front of that call and this is what fails: nothing is asked, the
-   * batch is written, and the file appears. A `finish` that took `interactive` as a parameter
-   * again would not compile against this call, which fails the same way for the same reason.
-   */
   test('--yes reaches the confirm, so a no there still declines and still writes nothing', async () => {
     const dir = await tempDir('pc-decline-seam-');
     const doc = join(dir, 'AGENTS.md');

@@ -19,7 +19,6 @@ async function findingsFor(files: Record<string, string>): Promise<string[]> {
   }
 }
 
-/** §2.2 — a Profile P repo keeps project folders, and before 2026-09-15 no rule saw any of them. */
 describe('§2.2 — Profile P documents are classified', () => {
   test('a doc inside an effort folder is a project doc, whatever it is called', () => {
     expect(kindOf('docs/incomplete/click-counting/NOTES.md')).toBe('project');

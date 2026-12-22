@@ -1,9 +1,3 @@
-/**
- * Item 97. `scripts/personal-config` builds its list of forwarded subcommands from the usage
- * lines of `src/cli.ts --help` ("  personal-config <name> ..."), not from `COMMANDS`. This test is
- * the tie between the two: a command in `COMMANDS` with no usage line in the help would be
- * silently unreachable through the wrapper.
- */
 import { expect, test } from 'bun:test';
 import { COMMANDS } from '../src/lib/args.ts';
 

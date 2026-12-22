@@ -35,15 +35,10 @@ export async function wkConfig(root: string, answers: Answers): Promise<Finding[
       ];
 }
 
-/** wk's config for the repository `root` belongs to, which `gate-agree` reads as well. */
 export async function wkConfigFile(root: string): Promise<string> {
   return join(home(), '.wk', `${basename(await documentRoot(root))}.toml`);
 }
 
-/**
- * Only the two facts the rule needs, read line by line: the table each line sits in, and the
- * `enabled` key under `[landing]`. A full TOML parser would be a dependency for two booleans.
- */
 function readShape(text: string): { landing: boolean; gates: boolean } {
   let table = '';
   let landing = false;

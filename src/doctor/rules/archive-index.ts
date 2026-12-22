@@ -3,11 +3,6 @@ import { readdir } from '../../lib/disk.ts';
 import type { Finding } from '../../lib/types.ts';
 import { type Doc, proseLines } from '../scan.ts';
 
-/**
- * Both directions. A folder with no index line is invisible; an index line pointing at a
- * folder that is not there is worse than none — one commit archived three docs while the
- * index went on citing five as live.
- */
 export const archiveIndex = {
   id: 'archive-index',
   standardId: '§8.2',
@@ -37,7 +32,6 @@ async function folders(root: string): Promise<Set<string>> {
   );
 }
 
-/** `- **<slug>/** …` is the index's own entry shape. */
 function citedFolders(doc: Doc): Map<string, number> {
   const found = new Map<string, number>();
   for (const { text, line } of proseLines(doc)) {

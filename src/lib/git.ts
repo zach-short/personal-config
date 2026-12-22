@@ -12,7 +12,6 @@ const run = promisify(execFile);
  */
 const MAX_OUTPUT = 64 * 1024 * 1024;
 
-/** Every git read is best-effort: a directory that is not a repo must not crash a scan. */
 async function git(
   cwd: string,
   args: string[],
@@ -26,36 +25,15 @@ async function git(
   }
 }
 
-/**
- * The environment without git's location overrides. `GIT_COMMON_DIR` set by a caller sent both
- * resolvers below to whichever repository it named, from any folder (row 122 review, finding 3);
- * the question they answer is about the folder, so the folder alone decides.
- */
 function folderOnly(): NodeJS.ProcessEnv {
   const { GIT_DIR, GIT_WORK_TREE, GIT_COMMON_DIR, ...rest } = process.env;
   return rest;
 }
 
-/** `git` asked about the folder itself, whatever the environment points at. */
 function locate(cwd: string, args: string[]): Promise<string | null> {
   return git(cwd, args, folderOnly());
 }
 
-/**
- * Where the board, the ledger and `.personal-config.json` for `dir` live. They are untracked, so
- * a linked worktree has none of them: from a worktree this is the same path in the main
- * checkout, found through `git rev-parse --git-common-dir`. Everywhere else, `dir` itself,
- * unchanged — a subdirectory is not walked up to the top, because a folder target or a worked
- * example inside a repository keeps documents of its own there.
- *
- * Answering with another repository's folder is the failure this guards against, since it
- * passes every gate: a claim lands on the wrong board. So a guess is never returned. The main
- * checkout is read off the common directory and then confirmed by asking git about it in turn;
- * anything that does not round-trip (a bare main, a moved checkout, a git too old for
- * `--path-format`) answers `dir`, where the documents are missing and every reader says so.
- * A submodule or a nested repository is its own repository: its git dir is its common dir, so
- * it is never mapped.
- */
 export async function documentRoot(dir: string): Promise<string> {
   const out = await locate(dir, [
     'rev-parse',
@@ -98,7 +76,6 @@ async function mainCheckout(commonDir: string): Promise<string | null> {
   return (await holdsItsFiles(candidate)) ? candidate : null;
 }
 
-/** True when the index is empty or not every file in it is missing from `dir`. */
 async function holdsItsFiles(dir: string): Promise<boolean> {
   const [indexed, missing] = await Promise.all([
     locate(dir, ['ls-files', '-z']),
@@ -109,7 +86,6 @@ async function holdsItsFiles(dir: string): Promise<boolean> {
   return count(indexed) === 0 || count(missing) < count(indexed);
 }
 
-/** `core.worktree`, resolved from the git dir it is relative to; null where none is set. */
 async function configuredWorktree(commonDir: string): Promise<string | null> {
   const value = await locate(commonDir, [
     'config',
@@ -121,25 +97,10 @@ async function configuredWorktree(commonDir: string): Promise<string | null> {
   return realpath(resolve(commonDir, value)).catch(() => null);
 }
 
-/**
- * Whether git tracks `path` in the checkout at `dir`. A repository that commits its board has a
- * copy in every worktree, and that copy is the one the worktree's branch carries.
- */
 export async function isTracked(dir: string, path: string): Promise<boolean> {
   return (await locate(dir, ['ls-files', '--error-unmatch', '--', path])) !== null;
 }
 
-/**
- * Which of these hashes name a commit in the repo at `dir`, or null where that cannot be asked:
- * not a repository, or no git. Null is "cannot verify", the way a missing ledger is, so a rule
- * reading it reports nothing rather than a violation nobody can act on.
- *
- * One `cat-file --batch-check` for the whole board, the same lookup `cat-file -e` makes, so a
- * board with two hundred `COMMITTED` rows costs one process and not two hundred. `^{commit}`
- * peels a tag and refuses a tree or a blob. Async, and read before the rules run, because a
- * `doctor` rule's `check` is sync and a node sync spawn gives the child the start-up environment
- * (`tests/spawn-env.test.ts`, board item 130).
- */
 export function commitsAmong(dir: string, hashes: string[]): Promise<Set<string> | null> {
   if (hashes.length === 0) return Promise.resolve(new Set());
   return new Promise((done) => {
@@ -153,7 +114,6 @@ export function commitsAmong(dir: string, hashes: string[]): Promise<Set<string>
     child.stdout.on('data', (chunk: string) => {
       out += chunk;
     });
-    // A git that exits before it reads its input closes the pipe; the exit code answers.
     child.stdin.on('error', () => {});
     child.on('error', () => done(null));
     child.on('close', (code) => {
@@ -165,7 +125,6 @@ export function commitsAmong(dir: string, hashes: string[]): Promise<Set<string>
   });
 }
 
-/** A worktree's `.git` is a file rather than a directory, so both spellings count. */
 export async function isGitRepo(dir: string): Promise<boolean> {
   return (await exists(join(dir, '.git', 'HEAD'))) || (await exists(join(dir, '.git')));
 }
@@ -191,13 +150,6 @@ export async function insideGit(dir: string): Promise<boolean> {
   return up === here ? false : insideGit(up);
 }
 
-/**
- * Where git actually keeps this checkout's exclude file. A linked worktree's `.git` is a file
- * rather than a directory, so `<root>/.git/info/exclude` is not a path that can be created
- * there at all; `rev-parse` answers correctly in both layouts. The plain spelling is the
- * fallback for the one case it cannot answer — a directory that is not a repository — where
- * nothing is going to be written anyway.
- */
 export async function excludeFile(dir: string): Promise<string> {
   const out = await git(dir, ['rev-parse', '--git-path', 'info/exclude']);
   return out ? resolve(dir, out) : join(dir, '.git', 'info', 'exclude');
@@ -207,15 +159,6 @@ export async function remoteUrl(dir: string): Promise<string | null> {
   return git(dir, ['remote', 'get-url', 'origin']);
 }
 
-/**
- * Whether git itself would ignore this path — its own rule resolution across `.gitignore` at
- * every level, `.git/info/exclude` and core excludes — rather than a text search over those
- * files' raw contents. A `.gitignore` *comment* that happens to mention the filename is not a
- * pattern, and only `check-ignore` knows the difference. Exit 1 means "no pattern matched",
- * which `execFile` treats as a rejection; anything else (no match, or the directory is not a
- * repository) is read the same conservative way `git()` above reads every other failure: not
- * proven ignored, so the finding still surfaces rather than silently disappearing.
- */
 export async function isIgnored(dir: string, path: string): Promise<boolean> {
   try {
     await run('git', ['check-ignore', '-q', '--', path], { cwd: dir, maxBuffer: MAX_OUTPUT });
@@ -246,7 +189,6 @@ export async function ignoreRule(dir: string, path: string): Promise<string | nu
   return tab === -1 ? out : out.slice(0, tab);
 }
 
-/** `git@github.com:owner/repo.git` and `https://github.com/owner/repo` both yield `owner`. */
 export function ownerFromRemote(url: string | null): string | null {
   if (!url) return null;
   const match = url.match(/[:/]([^/:]+)\/[^/]+?(?:\.git)?$/);
@@ -258,10 +200,6 @@ export async function worktreeCount(dir: string): Promise<number> {
   return out ? out.split('\n').filter(Boolean).length : 0;
 }
 
-/**
- * The ownership guard's left-hand side. `gh` first because it is the only source that proves
- * who is actually signed in; the git config fallback is a stated preference, not proof.
- */
 export async function githubLogin(): Promise<string | null> {
   try {
     const { stdout } = await run('gh', ['api', 'user', '--jq', '.login']);
@@ -283,52 +221,29 @@ export async function currentBranch(dir: string): Promise<string | null> {
   return git(dir, ['rev-parse', '--abbrev-ref', 'HEAD']);
 }
 
-/** The repository a path belongs to. Null when it belongs to none — an archive need not be one. */
 export async function topLevel(dir: string): Promise<string | null> {
   return git(dir, ['rev-parse', '--show-toplevel']);
 }
 
-/**
- * The last commit that touched any of these paths — Part 7 step 4's "last commit" in the index
- * line. Several pathspecs because by the time the line is written the folder has usually already
- * moved, and a deleted path still matches its own history.
- */
 export async function lastCommit(dir: string, paths: string[]): Promise<string | null> {
   const out = await git(dir, ['log', '-1', '--format=%h', '--', ...paths]);
   return out === null || out === '' ? null : out;
 }
 
-/**
- * Part 7 step 2: the folder is committed in its final state *before* the move, so the repo
- * records how it ended. Anything porcelain reports — staged, unstaged or untracked — means it
- * is not.
- */
 export async function uncommittedUnder(dir: string, path: string): Promise<string[]> {
   const out = await git(dir, ['status', '--porcelain', '--', path]);
   return out === null || out === '' ? [] : out.split('\n').filter(Boolean);
 }
 
-/**
- * Part 7 step 1's referrer grep, over tracked files only — `git grep` searches the same set as
- * `git ls-files | xargs grep`, without the argument-length limit. `-F` because a filename is a
- * string, not a pattern, and `-e` so a name beginning with `-` is still a needle.
- */
 export async function trackedReferrers(dir: string, needle: string): Promise<string[]> {
   const out = await git(dir, ['grep', '-n', '-F', '-e', needle]);
   return out === null || out === '' ? [] : out.split('\n').filter(Boolean);
 }
 
-/**
- * R8's left-hand side: staged and unstaged work against the last commit, which is the change
- * about to be handed back. `-U0` because the rule asks which lines a hunk touched, not what
- * surrounds them, and `--relative` so a scan rooted in a subdirectory gets paths it can join to
- * the docs it has already read. Null on a repo with no commit, where `HEAD` resolves to nothing.
- */
 export async function diffAgainstHead(dir: string): Promise<string | null> {
   return git(dir, ['diff', 'HEAD', '-U0', '--relative', '--', '.']);
 }
 
-/** `git mv`, which keeps the rename in history. Only valid inside one repository. */
 export async function gitMove(dir: string, from: string, to: string): Promise<boolean> {
   return (await git(dir, ['mv', from, to])) !== null;
 }

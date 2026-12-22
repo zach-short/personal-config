@@ -1,11 +1,3 @@
-/**
- * `personal-config upgrade` (upgrade-command `DESIGN.md` D1–D4). The slice is the part a reader
- * would not catch — a missing middle version reads as a complete answer — so it is pinned against
- * the shipped changelog and against one fixture per way a slicer goes wrong (X1). The rest runs
- * the real bin, each run with its own `$HOME` (X2): the dials the row names — a short-track target
- * gets one line (DIAL-5), a stamp newer than installed stops (DIAL-2) — and H5, that the prompt
- * `--write` leaves behind is one `doctor` has nothing failing to say about.
- */
 import { describe, expect, test } from 'bun:test';
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -40,7 +32,6 @@ async function bin(args: string[], home: string): Promise<Run> {
   return { code: await proc.exited, stdout };
 }
 
-/** An adapted standard at `version`, in the shape §0.7 leaves one: header, then Part 1. */
 async function adaptedRepo(dir: string, version: string): Promise<string> {
   const path = join(dir, 'docs', 'AGENT-PRACTICES.md');
   const stamp = stampLine({
@@ -57,7 +48,6 @@ async function adaptedRepo(dir: string, version: string): Promise<string> {
   return path;
 }
 
-/** What `upgrade` printed for one root, the root's own header line excluded. */
 function linesAfterRoot(stdout: string): string[] {
   return stdout
     .split('\n')
@@ -106,7 +96,6 @@ describe('entriesBetween — exactly the entries between two versions', () => {
     expect(versions('1.2.0', '1.2.0')).toEqual([]);
   });
 
-  /** Every way a slicer goes wrong, in one changelog. Each test below names the one it pins. */
   const HOSTILE = [
     '# Changelog',
     '',
@@ -189,8 +178,6 @@ describe('the bin', () => {
       expect(run.code).toBe(0);
       expect(run.stdout).toContain('adapted from standard v1.0.2');
 
-      // Derived from the shipped changelog so the next standard release does not break it; the
-      // two oldest are pinned, because they are the bound this test exists for.
       const shipped = parseChangelog(await readText(SHIPPED));
       const expected = entriesBetween(shipped, '1.0.2', await standardVersion()).map(
         (e) => `## ${e.version} — ${e.date}`,
@@ -358,7 +345,6 @@ describe('H5 — the prompt --write leaves passes doctor in the repo it lands in
   });
 });
 
-/** `--yes` configures what discovery found; which repo is its business, not this test's. */
 async function configuredRepo(projects: string): Promise<string> {
   for (const name of await readdir(projects)) {
     const dir = join(projects, name);

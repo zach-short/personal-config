@@ -15,7 +15,6 @@ import {
 
 const EXPECTATION = { standardVersion: '1.0.0', config: testConfig() };
 
-/** §0.2: the repo keeps `NOTES.md` and `NEXT.md`, and nothing renames them. */
 const ADOPTED = `${JSON.stringify({ ledgerFile: 'NOTES.md', boardFile: 'NEXT.md' })}\n`;
 
 async function inRepo<T>(

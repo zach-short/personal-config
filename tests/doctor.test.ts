@@ -20,11 +20,6 @@ async function findingsFor(files: Record<string, string>): Promise<string[]> {
   }
 }
 
-/**
- * A real `git init`, because the `ignored` rule now asks `git check-ignore` rather than
- * substring-matching the ignore files' text, and a directory that is not a repository answers
- * every query "not ignored" — a different code path from the one every real repo is on.
- */
 async function findingsForGitRepo(files: Record<string, string>): Promise<string[]> {
   const dir = await tempDir();
   try {
@@ -194,7 +189,6 @@ describe('§8.2 — archive index, both directions', () => {
 });
 
 describe('stamp drift', () => {
-  /** A configured repo whose re-render produced exactly what is on disk. */
   const current = (text: string): StampExpectation => ({
     standardVersion: '1.0.0',
     rendered: text,

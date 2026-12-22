@@ -18,7 +18,6 @@ function labels(facts: Partial<HomeFacts>): string[] {
   return homeMenu({ ...ALL_FALSE, ...facts }).map((entry) => entry.label);
 }
 
-/** The labels of the screen under `Other…`, then of each group's screen. */
 function otherTree(facts: Partial<HomeFacts>): Record<string, string[]> {
   const other = homeMenu({ ...ALL_FALSE, ...facts }).find((entry) => entry.label === 'Other…');
   const groups = other?.children ?? [];
@@ -109,10 +108,6 @@ describe('homeMenu', () => {
   });
 });
 
-/**
- * Each case gets its own home: the preload's sandbox is shared by every file in the run, and a
- * `config.json` left in it changes what `setup`'s golden tests render.
- */
 async function withHome(body: (folder: string) => Promise<void>): Promise<void> {
   const before = process.env.HOME;
   const home = await tempDir('pc-home-');

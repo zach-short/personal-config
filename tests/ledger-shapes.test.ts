@@ -1,21 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import { duplicateSteps, ledgerSteps, nextFreeStep } from '../src/lib/ledger.ts';
 
-/**
- * §2.1's step log is written by hand, and four shapes of step heading are in use. Only the first
- * was parsed before 2026-09-17, so a duplicate written in any of the other three was invisible to
- * `doctor` — and `handoff step` would hand out a number the log had already taken, which is the
- * exact failure the "read the file for the next number" rule exists to prevent.
- *
- * A file of its own rather than more cases in `ledger.test.ts`, per X1.
- */
-
 function log(...steps: string[]): string {
   return ['# NOTES', '', '## Step log', '', ...steps].join('\n\n');
 }
 
 const BOLD = '**1. Built the thing.** Done 2026-09-15, Default.';
-/** The bold stops after the number, so the title is the sentence that follows it. */
 const BOLD_NUMBER_ONLY = '**2.** Fixed the parser. Done 2026-09-16, Default.';
 const INDENTED = '  **3. Widened the regex.** Done 2026-09-16, Default.';
 const LIST_ITEM = '- **4. Chased the flake.** Done 2026-09-17, Default.';

@@ -1,12 +1,3 @@
-/**
- * `personal-config init` (init-command Phase 2): its refusals in BD-2's order, a re-run reading the
- * folder's own answers (D5), the person's saved answers outranking the folder's old copy (BD-3),
- * and the track notice (D6, D11).
- *
- * Every run is the real bin in a child process with `HOME` pointed at a temp directory, so the
- * home every path in `src/lib/paths.ts` resolves is one this file made (`X2`), and the target is a
- * temp directory too.
- */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -29,7 +20,6 @@ async function cli(args: string[], home: string): Promise<Run> {
   return { code: await proc.exited, stdout };
 }
 
-/** A home that `setup` has set up once, the precondition every `init` past D3 needs. */
 async function setUpHome(): Promise<string> {
   const home = await tempDir('pc-home-');
   const empty = join(home, 'empty-projects');
@@ -76,7 +66,6 @@ const HOME_REFUSAL =
   '`init` does not set up your home directory. Run it inside a project folder.';
 const NOTICE = 'your global rules and skills were set up for';
 
-/** A refusal is one line, exit 1, and nothing after it: no question, no preview, no write. */
 function refused(run: Run, line: string): void {
   expect(run.code).toBe(1);
   expect(run.stdout.trim()).toBe(line);
@@ -202,7 +191,6 @@ describe('init in a folder it set up before', () => {
     expect(run.stdout).not.toContain(NOTICE);
   });
 
-  /** D5: the folder's file is a layer, so its answers are the defaults of the next run. */
   test('a re-run keeps the folder`s own answers, and says when its track differs (D6)', async () => {
     const dir = await folder(work, 'rerun');
     expect((await cli(['init', dir, '--yes'], home)).code).toBe(0);
@@ -216,7 +204,6 @@ describe('init in a folder it set up before', () => {
     );
   });
 
-  /** BD-3: without it, the folder's layer sits above `config.json` and its old copy wins (F4). */
   test('the person`s saved answer wins over the folder`s old copy of it', async () => {
     const dir = await folder(work, 'old-policy');
     expect((await cli(['init', dir, '--yes'], home)).code).toBe(0);

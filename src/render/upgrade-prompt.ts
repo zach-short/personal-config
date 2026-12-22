@@ -6,7 +6,6 @@ import { planned, type RenderContext } from './context.ts';
 
 export const UPGRADE_PROMPT = 'UPGRADE-PROMPT.md';
 
-/** One adapted standard that is behind, with the path a session in the repo would open it by. */
 export type Behind = { path: string; from: string; to: string; entries: ChangelogEntry[] };
 
 /**

@@ -4,7 +4,6 @@ import { parseCli } from '../src/lib/args.ts';
 import type { PlannedChange } from '../src/lib/write-plan.ts';
 import { recordingPrompter, withTty } from './helpers.ts';
 
-/** Nothing here reaches the disk: the gate reads the count and the paths, never the files. */
 function change(path: string): PlannedChange {
   return {
     file: { path, contents: 'after\n', label: 'a planned file', strategy: 'overwrite' },
@@ -17,17 +16,6 @@ function change(path: string): PlannedChange {
 
 const ONE = [change('/tmp/pc-confirm-gate/example.md')];
 
-/**
- * Both halves of the 2026-09-17 finding, driven through the real gate with real argv. The flags
- * are parsed by `parseCli` rather than hand-built so the path from the flag a person types to the
- * question they are or are not asked is unbroken.
- *
- * The gap these cannot see, because every case calls the gate directly: `finish` calling
- * `confirmBatch` unconditionally is asserted by nothing here, and re-introducing an
- * `interactive &&` in front of that call would leave every test below passing. That is closed
- * in `tests/decline-seam.test.ts`, which drives `finish` itself — not here, because a case that
- * went through `finish` would no longer be a test of this gate.
- */
 describe('the write confirm reads --force, and does not read --yes', () => {
   test('--force skips it: nothing is asked and the write is allowed through', async () => {
     const { prompter, asked } = recordingPrompter([]);

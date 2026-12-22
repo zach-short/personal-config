@@ -43,7 +43,6 @@ function board(status: string, path: string): Doc {
   };
 }
 
-/** A 1.x board beside its ledger, in a temp directory git cannot read: hashes are unverifiable. */
 async function messagesBesideLedger(status: string): Promise<string[]> {
   const dir = await tempDir('pc-committed-');
   try {
@@ -105,7 +104,6 @@ async function git(cwd: string, args: string[]): Promise<string> {
   return out.trim();
 }
 
-/** A real repo with one commit on `main` and one on a branch `main` does not hold. */
 async function withGitRepo(run: (dir: string, hashes: string[]) => Promise<void>) {
   const dir = await tempDir('pc-committed-git-');
   try {
@@ -129,7 +127,6 @@ async function withGitRepo(run: (dir: string, hashes: string[]) => Promise<void>
   }
 }
 
-/** The rule as `doctor` runs it: git is asked before the sync check reads the answer. */
 async function messagesIn(dir: string, status: string): Promise<string[]> {
   const doc = board(status, join(dir, 'PASSOFF.md'));
   const rule = boardStatusRule(UNMIGRATED, await boardCommits([doc]));

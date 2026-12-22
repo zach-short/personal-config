@@ -89,7 +89,6 @@ describe('frame', () => {
 
   test('centers itself on a wider terminal', () => {
     const lines = setupFrame(120, 30).split('\n');
-    // The block is the rail, two columns, then the panel; its left edge is the rail's.
     const box = lines.find((line) => line.includes('╭')) ?? '';
     const left = box.indexOf('╭') - RAIL_WIDTH - 2;
     const right = 120 - visibleWidth(box);

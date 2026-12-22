@@ -1,10 +1,6 @@
 import type { Finding } from '../../lib/types.ts';
 import { type Doc, proseLines, stripMentions } from '../scan.ts';
 
-/**
- * The standard's own test for "adapted": `grep -nE '\{\{'` returns hits only inside Appendix
- * A's table. A token left in place is a bug; `none` written in the slot is information.
- */
 export const placeholders = {
   id: 'placeholders',
   standardId: '§0.3',

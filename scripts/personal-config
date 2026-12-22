@@ -3,9 +3,6 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-# name:one-line description for the dev-only tasks. The CLI's own subcommands are not listed
-# here: cli_commands reads them from `src/cli.ts --help`, so a command added to the CLI reaches
-# this wrapper, its menu and its completion without an edit here.
 DEV_COMMANDS=(
   "build:Bundle src/cli.ts to dist/cli.js"
   "test:Run the bun test suite"
@@ -16,18 +13,10 @@ DEV_COMMANDS=(
   "help:List commands"
 )
 
-# The CLI's own subcommands run from the caller's directory, never from $ROOT: they act on
-# whatever repo you are standing in, and `doctor .` or `setup` resolved against this checkout
-# instead reads — or rewrites — personal-config's own documents. The CLI finds its templates
-# through import.meta.url, so it does not need the cd.
 cli() { bun "$ROOT/src/cli.ts" "$@"; }
 
-# Dev tasks are about this checkout, so they, and only they, run inside it.
 dev() { (cd "$ROOT" && bun run "$@"); }
 
-# The CLI's subcommands as name:description lines, read from the usage block of its --help (the
-# lines that start "  personal-config <name>"). A command with several usage lines, such as
-# `passoff next` and `passoff claim`, appears once, with its first description.
 cli_commands() {
   cli --help | awk '
     /^  personal-config [a-z]/ {
@@ -57,7 +46,6 @@ cmd_format() { dev format "$@"; }
 cmd_help() {
   echo "usage: personal-config <command>"
   echo
-  # A failed read of the CLI's list is said on stderr; the dev commands still print.
   local from_cli
   from_cli="$(cli_commands)" || {
     from_cli=""
@@ -96,9 +84,6 @@ cmd___complete() {
   all_commands
 }
 
-# A bare call at a terminal opens the CLI's own framed home (bare-command-home), not a picker.
-# The dev tasks stay one word away: `personal-config help` lists them.
-# Below, an fzf picker is kept for a terminal with no `bun`, where the CLI cannot start.
 interactive_pick() {
   local lines
   lines="$(all_commands | while IFS= read -r entry; do
@@ -133,9 +118,6 @@ case "$sub" in
   help|-h|--help) cmd_help ;;
   --version|-v|--v) cli --version ;;
   *)
-    # Anything else is the CLI's, if the CLI lists it; otherwise print the usage.
-    # A failed --help read (bun missing, a crash) stops here with a message, never falls through
-    # to the usage with exit 0. An unknown name prints the usage on stderr and exits 1.
     known="$(cli_commands)" || { echo "personal-config: could not read the CLI's command list" >&2; exit 1; }
     if printf "%s\n" "$known" | cut -d: -f1 | grep -qxF -- "$sub"; then
       cli "$sub" "$@"

@@ -1,9 +1,3 @@
-/**
- * Board row 132: a profile that sets `landStep: "wk"` lands `/delegate`'s work through wk's queue
- * under `agent-pushes`. The lead makes the builder's workspace with `wk new`, submits it with
- * `wk submit` after the audit, and leaves the removal to `wk gc --apply`, so no sentence tells the
- * lead to merge, push or remove a worktree by hand. Under any other policy the key changes nothing.
- */
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import type { Answers, PlannedFile } from '../src/lib/types.ts';
@@ -32,12 +26,10 @@ function skill(files: PlannedFile[], name: string): string {
   return files.find((f) => f.path.endsWith(join(name, 'SKILL.md')))?.contents ?? '';
 }
 
-/** A sentence wrapped across two lines must still match, so whitespace reads as one space. */
 function flat(text: string): string {
   return text.replace(/\s+/g, ' ');
 }
 
-/** `git merge-base --is-ancestor` only reads, so it is not the merge this ban is about. */
 const HAND_MERGE = /git merge(?![-\w])/;
 
 describe('/delegate under landStep "wk"', () => {
@@ -48,8 +40,6 @@ describe('/delegate under landStep "wk"', () => {
     expect(text).toContain('`wk gc --apply`');
     expect(text).toContain("## 6. Submit it to wk's queue");
     expect(text).toContain('## 7. Let wk remove the workspaces this run made');
-    // Review finding 4a: a stopped worker leaves the changeset `submitted`, so the wait has a limit
-    // and the stop has its own next actions.
     expect(text).toContain('Never a wait with no limit');
     expect(text).toContain('**Still `submitted`, `landing` or `gated` when the wait ends**');
     expect(text).toContain('`every gate skipped`');
@@ -62,7 +52,6 @@ describe('/delegate under landStep "wk"', () => {
     expect(text).not.toMatch(HAND_MERGE);
     expect(text).not.toContain('git push');
     expect(text).not.toContain('isolation: "worktree"');
-    // The skill names `git worktree remove` only to forbid it; the command block is what is banned.
     expect(text).not.toContain('git worktree remove <worktree>');
   });
 
@@ -83,8 +72,6 @@ describe('/close-out and /clean-up under landStep "wk"', () => {
     });
 });
 
-// Audit 1, B1: a repository that never landed through wk has no landing ref, and `wk status` prints
-// it as `missing`. A wait that names only the other two states never ends there.
 describe('a landing ref that does not exist yet', () => {
   for (const name of ['delegate', 'clean-up'])
     test(`passes: /${name} lets a commit on the base go ahead while the ref is \`missing\``, async () => {
@@ -95,8 +82,6 @@ describe('a landing ref that does not exist yet', () => {
     });
 });
 
-// Re-audit, non-blocking 1: a diverged ref stops the worker and never clears, so a wait that names
-// only the states that clear would wait for ever on it.
 describe('a landing ref that has diverged from the base', () => {
   for (const name of ['delegate', 'clean-up'])
     test(`passes: /${name} stops on \`diverged from <base>\` and leaves it to the owner`, async () => {
@@ -107,8 +92,6 @@ describe('a landing ref that has diverged from the base', () => {
     });
 });
 
-// Re-audit, non-blocking 2: wk counts `submitted`, `landing` and `gated` as in flight, so the case for
-// a wait that ends names all three.
 describe('a changeset still in flight when the wait ends', () => {
   test('passes: /delegate names every in-flight state', async () => {
     const text = flat(skill(await render(WK_LAND_STEP), 'delegate'));
@@ -116,8 +99,6 @@ describe('a changeset still in flight when the wait ends', () => {
   });
 });
 
-// Audit 1, B2: only `/delegate` runs `wk submit`, so a shape it does not render for keeps the text it
-// has without the key. Otherwise `/close-out` says wk lands work that nothing ever submits.
 describe('the key needs a shape that renders /delegate', () => {
   const shapes: Record<string, Answers> = {
     'the light track': { configWeight: 'light' },

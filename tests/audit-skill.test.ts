@@ -127,7 +127,6 @@ describe('what /audit says', () => {
     expect(text).toContain('ladder');
   });
 
-  /** The Fable review of the stop rules, 2026-10-15: a review launched after a cap was blocking. */
   test('the stop rules read the clock and check before every step of a lane', async () => {
     const text = (await audit()).replace(/\s+/g, ' ');
     for (const phrase of [
@@ -160,12 +159,6 @@ describe('what /audit says', () => {
     });
 });
 
-/**
- * Board row 99 (per-item-board `PLAN.md` G68). On a 2.0.0 board each row's prompt is its own item
- * file named by D7, and the next free number comes from `passoff next`, which reads the table, the
- * live folder and the archive (D16), because a folded row has left the table. A 1.x board keeps
- * the section below the table, in the one sentence the six skills carry (D12 As built).
- */
 describe("where /audit writes its rows' prompts (G68)", () => {
   async function auditIn(plan: RepoPlan): Promise<string> {
     const answers: Answers = { ...DEFAULT_ANSWERS, skills: 'all', ...CODE_FULL_GIT };

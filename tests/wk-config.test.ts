@@ -5,7 +5,6 @@ import { wkConfig } from '../src/doctor/rules/wk-config.ts';
 import { home } from '../src/lib/paths.ts';
 import { cleanup, tempDir, WK_LAND_STEP } from './helpers.ts';
 
-// `~/.wk` sits under `$HOME`, which `tests/preload.ts` points at a sandbox (X2).
 afterEach(async () => {
   await rm(join(home(), '.wk'), { recursive: true, force: true });
 });

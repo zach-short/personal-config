@@ -51,8 +51,6 @@ describe('§2.3 — a status outside the vocabulary', () => {
       '| 2 | B | `IN FLIGHT` | D | A | — | — |',
       '| 3 | C | `DONE — HANDOFF 4` | D | A | — | — |',
       '| 4 | D | `HELD` | D | A | item 1 | — |',
-      // The replacement is named outside the title on purpose: a title carrying the word
-      // satisfied this check by existing, which `board-status-shapes.test.ts` now pins.
       '| 5 | E | `SUPERSEDED` | — | — | **replaced by item 1** | — |',
     ];
     expect(messages(board(...rows))).toEqual([]);
@@ -78,8 +76,6 @@ describe('§2.3 — SETTLED AS NO carries its reason', () => {
   });
 
   test('violates: a title long enough to satisfy the old character count still fails', () => {
-    // The check this replaced stripped dashes and spaces from the rest of the row and asked for
-    // twelve characters, which this title alone supplies.
     expect(messages(board(row))).toHaveLength(1);
   });
 
@@ -140,10 +136,6 @@ describe('the board is the table under the board header, and only that', () => {
   });
 });
 
-/**
- * A 2.0.0 board (per-item-board `DESIGN.md` D2, D5): the BD-3 fixture, whose item 7 reads
- * `DONE — 2026-10-15` with its file in the archive. Each case rewrites one row of it.
- */
 describe('D2, D5 — DONE on a board with item files', () => {
   async function onFixture(
     rows: Record<string, string>,

@@ -1,8 +1,3 @@
-/**
- * Fixture repos are generated, not committed: a nested `.git` directory inside this repo would
- * be an embedded repository git refuses to track. `bun run fixtures` rebuilds them from here,
- * and `tests/fixtures/` is ignored.
- */
 import { mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -35,7 +30,6 @@ const FIXTURES: Fixture[] = [
     remote: 'git@github.com:fixture-owner/swift-app.git',
     files: {
       'project.yml': 'name: SwiftApp\ntargets:\n  SwiftApp:\n    type: application\n',
-      // An existing ledger means the profile is already chosen (standard §0.2): adopt, never rename.
       'HANDOFF.md': '# HANDOFF — swift-app\n\n## Step log\n\n**1. Opened.** Done 2026-09-15.\n',
     },
   },

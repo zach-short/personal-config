@@ -34,12 +34,10 @@ const STAMP: StampParts = {
   adapted: false,
 };
 
-/** A file the tool claims: the stamp in its contents is the claim. */
 function generated(path: string, body: string): PlannedFile {
   return { path, contents: withStamp(body, STAMP), label: 'test', strategy: 'overwrite' };
 }
 
-/** A file the tool writes without claiming it — the two JSON state files, ignore lines. */
 function unclaimed(
   path: string,
   contents: string,
@@ -48,7 +46,6 @@ function unclaimed(
   return { path, contents, label: 'test', strategy };
 }
 
-/** What Part 0 adaptation does to take a document back: delete the one stamp line. */
 function stripStamp(text: string): string {
   return text
     .split('\n')
@@ -118,8 +115,6 @@ describe('the stamp guard', () => {
       await commitPlan(changes);
       expect(await Bun.file(target).text()).toContain('# re-rendered');
 
-      // The decision this pins: nothing in a stamp records the bytes we wrote, so a hand edit
-      // to a stamped file is invisible here. It is recoverable rather than preserved.
       const backup = await latestBackup();
       expect(backup?.manifest.entries.map((e) => e.original)).toContain(target);
       await restore(
@@ -175,7 +170,6 @@ describe('what the guard must not refuse', () => {
   test('a stamp quoted in prose is not a claim — the write lands (H10)', async () => {
     const dir = await tempDir();
     try {
-      // The shape that happened: a board gains a prompt that quotes a stamp, as row 68's did.
       const target = join(dir, 'PASSOFF.md');
       await Bun.write(target, '# board\n\n| 5 | OPEN | a thing |\n');
       const quoting = `# board\n\n| 5 | OPEN | a thing |\n\nThe files carry:\n\n\`\`\`\n${stampLine(STAMP)}\n\`\`\`\n`;
@@ -239,7 +233,6 @@ describe('taking a generated document back', () => {
 
   test('doctor goes quiet on exactly what the guard leaves alone', () => {
     const body = '# a document Part 0 rewrote\n';
-    // No render to compare against — the standard lag alone is what should tell the two apart.
     const stale: StampExpectation = {
       standardVersion: '9.9.9',
       rendered: null,
@@ -254,18 +247,11 @@ describe('taking a generated document back', () => {
       ledgerStem: 'HANDOFF',
     });
 
-    // Stamped: the guard would overwrite it, so a drift finding is actionable.
     expect(stampDrift(doc(withStamp(body, STAMP)), stale).length).toBeGreaterThan(0);
-    // Unstamped: no re-run will ever clear the finding, so there must not be one.
     expect(stampDrift(doc(body), stale)).toEqual([]);
   });
 });
 
-/**
- * H10's compatibility net (H7): narrowing where a stamp counts must not lose one a renderer
- * wrote. Every stamp here comes from the real renderers, in all three shapes they produce —
- * line 1, below a shebang (hook scripts), below frontmatter (skills).
- */
 describe('a stamp where a renderer puts one still counts', () => {
   const answers = { ...DEFAULT_ANSWERS, skills: 'all', hooks: 'both' } as const;
 

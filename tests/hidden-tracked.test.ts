@@ -1,13 +1,3 @@
-/**
- * Board item 98: in tracked mode, setup's preview called `docs/AGENT-PRACTICES.md` tracked while
- * the owner's global excludes file hid it, so `git add` refused it and no worktree ever held it.
- * These pin that git is asked, that the rule is named, and that the plan's own ignore lines and
- * untracked repos are left out of the warning.
- *
- * The global ignore is a temp file reached through `GIT_CONFIG_GLOBAL`, so nothing here reads or
- * writes the real `~/.gitconfig` or `~/.config/git/ignore`.
- */
-
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { hiddenByIgnore, hiddenNote, meantToBeTracked } from '../src/lib/hidden-tracked.ts';

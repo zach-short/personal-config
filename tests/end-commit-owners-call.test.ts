@@ -1,10 +1,3 @@
-/**
- * Autonomous-autopilot Phase 3 (design D7, D10, 4.2, 4.4): under `agent-pushes` the run commits its
- * own folder by name at the end, and `/passoff` tells the writer how to mark a question the
- * unattended decider must not answer. Every other policy and shape renders neither.
- *
- * A file of its own rather than lines appended to the skill suites, which another phase edits (X1).
- */
 import { describe, expect, test } from 'bun:test';
 import type { Answers, PlannedFile, RepoPlan, WorkProfile } from '../src/lib/types.ts';
 import { DEFAULT_ANSWERS, everySkill, testContext, testRepoPlan } from './helpers.ts';
@@ -31,7 +24,6 @@ async function skill(
   return files.find((f) => f.path.endsWith(`${name}/SKILL.md`))?.contents ?? '';
 }
 
-/** Section 8's step 4, from its log line to step 5, so a hit elsewhere in the skill cannot pass. */
 function stepFour(text: string): string {
   const start = text.indexOf('4. Add one line at the end of the log');
   return text.slice(start, text.indexOf('\n5. ', start));
@@ -45,8 +37,6 @@ describe('/autopilot commits its own run at the end under agent-pushes', () => {
     expect(step).toContain('STATE.md and RUNDOWN.md');
   });
 
-  // Row 113 fix round, item 9: `/clean-up` already committed its moves, so naming them again
-  // would make the commit fail with nothing to commit.
   const STILL_UNCOMMITTED = 'moved, removed or changed that is still uncommitted>';
 
   test('passes: step 4 names only the fold files still uncommitted', async () => {

@@ -38,7 +38,6 @@ import {
   testScan,
 } from './helpers.ts';
 
-/** A non-code person keeping their work in a git repo of their own. */
 const NON_CODE_IN_GIT: Answers = {
   ...DEFAULT_ANSWERS,
   workKind: 'non-code',
@@ -72,9 +71,6 @@ describe('an answer that is no longer asked for is still honoured', () => {
   test('a stored `agent-commits` reaches a non-code router', async () => {
     const dir = await tempDir('pc-gated-');
     try {
-      // `NON_CODE_IN_GIT` is now asked `commit-policy` itself (item 62) — this pins the
-      // renderer's read of the answer, independent of whether this run's own catalog would
-      // have asked for it, which is what a profile saved by an older catalog also needs.
       const files = await renderFor(dir, { ...NON_CODE_IN_GIT, commitPolicy: 'agent-commits' });
 
       const router = contentsAt(files, join(dir, 'CLAUDE.md'));
@@ -88,9 +84,6 @@ describe('an answer that is no longer asked for is still honoured', () => {
   test('the default is what an unanswered one falls back to, not an empty line', async () => {
     const dir = await tempDir('pc-gated-');
     try {
-      // Simulates a profile from before the question existed at all, not a cut — item 62
-      // means a fresh `NON_CODE_IN_GIT` run asks this one, but an old saved profile can still
-      // lack the key, and the renderer must not blank the line for that.
       const { commitPolicy: _dropped, ...unanswered } = NON_CODE_IN_GIT;
       const files = await renderFor(dir, unanswered);
 
@@ -110,8 +103,6 @@ describe('why the model questions are gated on the weight alone', () => {
         modelRouting: 'delegate-or-stop',
       });
 
-      // `testConfig` names the three tiers; the table prints `<unset>` for any that are empty,
-      // which is exactly what cutting these questions from this shape would have produced.
       const rule = contentsAt(files, join(claudeRulesDir(), 'model-routing.md'));
       expect(rule).toContain('Deep Model');
       expect(rule).toContain('Fast Model');

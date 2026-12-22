@@ -11,7 +11,6 @@ const HOOK = join(repoRoot(), 'templates', 'hooks', 'completion-gate.sh');
 const BOARD_ROW_1 = /^\| 1 \|[^\n]*`IN FLIGHT`/m;
 const ITEM_1 = join('passoff', '1-give-the-click-sweep-backpressure.md');
 
-/** `out` is both streams, as a person reads them; `stdout` alone is what `--json` answers for. */
 type Ran = { code: number; out: string; stdout: string };
 
 async function run(
@@ -47,12 +46,6 @@ async function git(cwd: string, ...args: string[]): Promise<void> {
   if (code !== 0) throw new Error(`git ${args.join(' ')}: ${out}`);
 }
 
-/**
- * The fixture: a main checkout holding the worked example's board, ledger and item files
- * untracked, as the owner's global ignore leaves them, and a linked worktree beside it that has
- * none of them. Also a symlink to the worktree, a submodule, and an unrelated repository nested
- * inside the worktree, the three shapes that could resolve to the wrong repository.
- */
 type Fixture = { base: string; main: string; worktree: string };
 
 async function linkedWorktree(): Promise<Fixture> {
@@ -139,7 +132,6 @@ describe('passoff from a linked worktree', () => {
     expect(out).toContain('Give the click sweep backpressure');
   });
 
-  /** Row 123: the JSON reads the board `next` and `claim` read, so a reader sees the same rows. */
   test('next --json and show --json read the main checkout board and name its item file', async () => {
     const next = await run(fx.worktree, ['bun', 'run', CLI, 'passoff', 'next', '--json']);
     expect(next.code).toBe(0);
@@ -151,7 +143,6 @@ describe('passoff from a linked worktree', () => {
     expect(JSON.parse(shown.stdout).task).toBe('Custom short codes, reserved-word list');
   });
 
-  /** Before row 122 this refused: the worktree has no `PASSOFF.md`, untracked as it is. */
   test('claim marks the main checkout board and item file, writes nothing in the worktree, and undo from the worktree restores it', async () => {
     const before = await readFile(join(fx.main, 'PASSOFF.md'), 'utf8');
     const claimed = await run(fx.worktree, [
@@ -167,7 +158,6 @@ describe('passoff from a linked worktree', () => {
     expect(await readFile(join(fx.main, 'PASSOFF.md'), 'utf8')).toMatch(BOARD_ROW_1);
     expect(await readFile(join(fx.main, ITEM_1), 'utf8')).toContain('Claimed `IN FLIGHT`');
     expect(await Bun.file(join(fx.worktree, 'PASSOFF.md')).exists()).toBe(false);
-    // The run is recorded under the worktree it started in and names the files it wrote.
     const backup = await latestBackup(fx.worktree);
     expect(backup?.manifest.root).toBe(fx.worktree);
     expect(backup?.manifest.entries.map((e) => e.original)).toContain(
@@ -195,7 +185,6 @@ describe('handoff and doctor from a linked worktree', () => {
   });
 });
 
-/** A Stop payload, as the harness sends it. Only `stop_hook_active` is read. */
 const STOP = JSON.stringify({ hook_event_name: 'Stop', stop_hook_active: false });
 
 async function stop(cwd: string, env: Record<string, string> = {}): Promise<Ran> {
@@ -231,7 +220,6 @@ async function gateLog(cwd = fx.worktree): Promise<string[]> {
   return text.split('\n').filter((line) => line.includes(`cwd=${cwd} `));
 }
 
-/** Each test writes the main checkout's config, so they run one after another. */
 describe('the completion gate from a linked worktree', () => {
   test('reads the main checkout config, runs the gate in the worktree, and logs both', async () => {
     await withGate('touch gate-ran');
@@ -292,10 +280,6 @@ describe('the completion gate from a linked worktree', () => {
   });
 });
 
-/**
- * The cases the row 122 review found resolving to the wrong folder, each now answering the folder
- * it was asked about or the right main checkout.
- */
 describe('what the review found', () => {
   /**
    * A git dir made by `--separate-git-dir=<x>/.git` round-trips to `<x>`, a folder holding
@@ -336,10 +320,6 @@ describe('what the review found', () => {
     }
   });
 
-  /**
-   * A repository that commits its board gives every worktree its own copy, carried by the
-   * worktree's branch. The claim marks that copy; the main checkout's is left as it was.
-   */
   test('a worktree carrying its own committed board claims on it, not on the main checkout', async () => {
     const main = join(fx.base, 'tracked-main');
     const lane = join(fx.base, 'tracked-lane');

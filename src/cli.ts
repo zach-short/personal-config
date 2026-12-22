@@ -73,11 +73,6 @@ the profile you ask for. The second asks the npm registry for the latest version
 run previews the whole file tree before writing, backs up anything it
 overwrites, and can be undone.`;
 
-/**
- * Which function runs a command, as a table rather than a chain of comparisons. `catalog` and
- * `undo` are wrapped because neither takes the parsed argv — `undo` takes a prompter and the
- * two flags it reads, and handing it a `Cli` would typecheck nowhere but read as if it might.
- */
 const DISPATCH: Record<string, (cli: Cli) => Promise<number>> = {
   setup: (cli) => (framed(cli) ? inFrame(SETUP_FLOW, (f) => runSetup(cli, f)) : runSetup(cli)),
   global: (cli) =>
@@ -120,12 +115,10 @@ function interactive(): boolean {
   return ends && (process.stdout.columns ?? 0) > 0;
 }
 
-/** A command that asks draws the frame wherever the bare command would, unless `--yes`. */
 function framed(cli: Cli): boolean {
   return interactive() && !cli.yes;
 }
 
-/** `profile list`, `delete` and `apply` with folders named ask at most a confirm. */
 function asksInProfile(cli: Cli): boolean {
   const [action, name, ...paths] = cli.paths;
   if (action === undefined || action === 'new' || action === 'edit') return true;
@@ -137,11 +130,7 @@ function inFrame(flow: Flow, body: (frame: SetupFrame) => Promise<number>): Prom
   return frame.run(() => body(frame));
 }
 
-/** One command line, from the usage check to its runner. The home menu reaches commands here. */
 async function runArgv(argv: string[]): Promise<number> {
-  // A mistyped command used to print help and exit 0, so a typo was indistinguishable from a
-  // successful run — in a script, `personal-config doctorr` passed. Errors go to stderr so a
-  // redirected stdout does not swallow them.
   const problem = checkUsage(argv);
   if (problem !== null) {
     console.error(problem);
@@ -160,17 +149,9 @@ async function runArgv(argv: string[]): Promise<number> {
   }
 
   const run = DISPATCH[cli.command];
-  // Unreachable: `checkUsage` has already refused anything not in COMMANDS. Kept as a non-zero
-  // backstop, because the one thing this must never do again is exit 0 without running.
   return run === undefined ? 1 : run(cli);
 }
 
-/**
- * A command that throws used to reach Node's default handler, which prints the error class, its
- * frames and the path of the installed file — the same wall of text the argument layer produced
- * before `checkUsage`. `--from` reaching a server that redirects or never answers is the common
- * way to get here, and the message is the only part of that output a person can act on.
- */
 async function run(): Promise<number> {
   try {
     return await main();

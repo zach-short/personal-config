@@ -10,11 +10,6 @@ import { version } from '../lib/version.ts';
 
 const TIMEOUT_MS = 10_000;
 
-/**
- * `personal-config update` — install the latest release from npm. `upgrade` is taken (it reports
- * what changed in the adapted standard), so this one updates the tool itself. `--dry-run` only
- * reports; otherwise it asks, then runs `npm install -g <name>@latest`.
- */
 export async function runUpdate(cli: Cli): Promise<number> {
   const name = await packageName();
   const installed = await version();
