@@ -101,6 +101,8 @@ bun run typecheck && bun run lint && bun test && bun run doctor . examples
 - **`bun test` green on macOS is not green on Linux.** `tests/fold-migrate-ranges.test.ts:193`
   expects `readdir` order; it passed locally and failed on CI's `ubuntu-latest`. CI's Linux job
   is the proof for anything that lists a directory.
+  `tests/config-hash.test.ts` "drifts once a saved answer genuinely changes" did the same from
+  2026-11-21 to 2026-12-08: it judged the first repo `readdir` listed (row 135).
 - **`bun run lint` exits 0 on warnings.** Biome's recommended rules include warning-level ones;
   a probe with an unused import and an unused variable gave `Found 2 warnings`, exit 0. Those
   two are caught by `typecheck` (`noUnusedLocals`); other warning-level rules are caught by

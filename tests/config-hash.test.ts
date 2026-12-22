@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { configHash, hashedAnswers } from '../src/lib/config.ts';
 import { repoRoot } from '../src/lib/paths.ts';
@@ -35,13 +34,21 @@ async function render(profile: string): Promise<Rendered> {
   return { home, projects, repo };
 }
 
+/**
+ * `--yes` configures every repo it finds, so the test names the one it judges. It cannot take
+ * the first that `readdir` lists: that order is the file system's, and on CI's Linux runner it
+ * put `empty-repo` first, a repo with no language and so no conventions file, where changing
+ * `practices.comments` changes no byte `setup` writes and `doctor` rightly reports no drift.
+ * `bun-monorepo` has a language, so its conventions file renders that answer.
+ */
+const JUDGED_REPO = 'bun-monorepo';
+
 async function configuredRepo(projects: string): Promise<string> {
-  const names = await readdir(projects);
-  for (const name of names) {
-    const dir = join(projects, name);
-    if (await Bun.file(join(dir, '.personal-config.json')).exists()) return dir;
+  const dir = join(projects, JUDGED_REPO);
+  if (!(await Bun.file(join(dir, '.personal-config.json')).exists())) {
+    throw new Error(`setup did not configure ${JUDGED_REPO} under ${projects}`);
   }
-  throw new Error(`setup configured no repo under ${projects}`);
+  return dir;
 }
 
 async function savedAnswers(repo: string): Promise<Record<string, unknown>> {
