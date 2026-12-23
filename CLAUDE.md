@@ -3,12 +3,6 @@
 > **Code:** `docs/conventions-ts.md` answers how TypeScript is written here (rule IDs F1 to S1).
 > Open it before you write or edit a `.ts` file.
 
-> **Process:** `standard/AGENT-PRACTICES.boilerplate.md` answers how a feature is scoped, planned,
-> built and closed. Open it by heading when you scope a feature (Part 2 where work is written,
-> Part 5 context budget, Part 7 closing). It is the standard this repo ships to other repos.
-> Where `docs/AGENT-PRACTICES.md` exists, it is the copy adapted to this repo (untracked, so a
-> clone or a worktree has only the boilerplate); it wins where the two differ.
-
 A Bun + TypeScript CLI that asks a person how they work and writes the matching documents into
 their repos. **Other people clone and run it**, most of whom have never seen a ledger or a board.
 
@@ -94,7 +88,7 @@ bun run typecheck && bun run lint && bun test && bun run doctor . examples
 **Gates that lie.** Each was seen on 2026-10-16.
 
 - **`doctor .` checks more files in the main checkout than anywhere else.** `HANDOFF.md`,
-  `PASSOFF.md`, `passoff/`, `.personal-config.json` and `docs/AGENT-PRACTICES.md` are
+  `PASSOFF.md`, `passoff/` and `.personal-config.json` are
   untracked, so a worktree, a fresh clone and CI never see them. The main checkout reported 16
   findings; a `git archive HEAD` copy and CI run `38920504583` reported 3. Run `doctor` in the
   main checkout before you call it green.
