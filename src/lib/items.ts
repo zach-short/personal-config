@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { type Dirent, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { readdir, readText } from './disk.ts';
 import { insideGit } from './git.ts';
@@ -88,24 +88,26 @@ export function hasItemsFolder(dir: string): boolean {
   }
 }
 
+function markdownFileNames(entries: readonly Dirent[]): string[] {
+  return entries
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
+    .map((entry) => entry.name)
+    .sort();
+}
+
 export function listItemsSync(dir: string): ItemEntry[] {
   let names: string[];
   try {
-    names = readdirSync(dir, { withFileTypes: true })
-      .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
-      .map((entry) => entry.name);
+    names = markdownFileNames(readdirSync(dir, { withFileTypes: true }));
   } catch {
     return [];
   }
-  return names.sort().map((name) => ({ name, text: readFileSync(join(dir, name), 'utf8') }));
+  return names.map((name) => ({ name, text: readFileSync(join(dir, name), 'utf8') }));
 }
 
 export async function listItems(dir: string): Promise<ItemEntry[]> {
   const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
-  const names = entries
-    .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
-    .map((entry) => entry.name)
-    .sort();
+  const names = markdownFileNames(entries);
   return Promise.all(
     names.map(async (name) => ({ name, text: await readText(join(dir, name)) })),
   );

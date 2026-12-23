@@ -42,6 +42,7 @@ export function diffSummary(before: string, after: string): string {
 }
 
 function countLines(text: string): number {
-  return text.split('\n').filter((_, index, all) => index < all.length - 1 || all[index] !== '')
-    .length;
+  if (text.length === 0) return 0;
+  const lines = text.split('\n');
+  return text.endsWith('\n') ? lines.length - 1 : lines.length;
 }

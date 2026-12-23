@@ -23,20 +23,7 @@ export type Section = {
 };
 
 export function numberedSection(markdown: string, number: string): Section | null {
-  const lines = markdown.split('\n');
-  const heading = new RegExp(`^#{2,4}\\s*${escaped(number.trim())}[.):]`);
-  const start = lines.findIndex((text) => heading.test(text));
-  if (start === -1) return null;
-
-  const after = lines.slice(start + 1);
-  const next = after.findIndex((text) => /^#{1,4}\s/.test(text));
-  const body = next === -1 ? after : after.slice(0, next);
-  return {
-    heading: lines[start] ?? '',
-    start: start + 1,
-    end: start + body.length + 1,
-    body: body.join('\n'),
-  };
+  return sectionByNumber(markdown, number, 4);
 }
 
 export function escaped(text: string): string {
@@ -44,12 +31,16 @@ export function escaped(text: string): string {
 }
 
 export function headingBlock(markdown: string, number: string): Section | null {
+  return sectionByNumber(markdown, number);
+}
+
+function sectionByNumber(markdown: string, number: string, stopLevel?: number): Section | null {
   const lines = markdown.split('\n');
-  const opener = new RegExp(`^(#{2,4})\\s*${escaped(number.trim())}[.):]`);
+  const opener = new RegExp(`^#{2,4}\\s*${escaped(number.trim())}[.):]`);
   const start = lines.findIndex((text) => opener.test(text));
   if (start === -1) return null;
 
-  const level = (lines[start]?.match(/^#+/)?.[0] ?? '###').length;
+  const level = stopLevel ?? (lines[start]?.match(/^#+/)?.[0] ?? '###').length;
   const after = lines.slice(start + 1);
   const next = after.findIndex((text) => isHeadingAtOrAbove(text, level));
   const body = next === -1 ? after : after.slice(0, next);

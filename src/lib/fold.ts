@@ -182,17 +182,18 @@ export type ItemMove = {
 export function itemFold(markdown: string, listing: ItemEntry[], git = true): ItemMove[] {
   const board = parseBoard(markdown);
   if (board === null) return [];
-  const numbers = board.rows.map((row) => row.number.trim());
+  const repeated = duplicates(board.rows.map((row) => row.number.trim()));
   return board.rows
     .filter((row) => isFoldable(row.status, git))
     .flatMap((row) => {
       const files = listing.filter((entry) => isItemFor(entry.name, row.number));
       const file = files[0];
-      if (files.length !== 1 || file === undefined || row.number.trim() === '') return [];
-      if (numbers.indexOf(numberOf(row)) !== numbers.lastIndexOf(numberOf(row))) return [];
+      const number = row.number.trim();
+      if (files.length !== 1 || file === undefined || number === '') return [];
+      if (repeated.has(number)) return [];
       return [
         {
-          number: row.number.trim(),
+          number,
           task: cellAt(row.cells, board.columns.task),
           closed: row.status.match(/\b(\d{4}-\d{2}-\d{2})\b/)?.[1] ?? null,
           name: file.name,
@@ -203,8 +204,14 @@ export function itemFold(markdown: string, listing: ItemEntry[], git = true): It
     });
 }
 
-function numberOf(row: BoardRow): string {
-  return row.number.trim();
+function duplicates(values: string[]): Set<string> {
+  const seen = new Set<string>();
+  const repeated = new Set<string>();
+  for (const value of values) {
+    if (seen.has(value)) repeated.add(value);
+    else seen.add(value);
+  }
+  return repeated;
 }
 
 export function withoutRows(markdown: string, lines: number[]): string {
@@ -242,13 +249,12 @@ export function rowFold(
 ): RowFile[] {
   const board = parseBoard(markdown);
   if (board === null) return [];
-  const numbers = board.rows.map((row) => row.number.trim());
+  const repeated = duplicates(board.rows.map((row) => row.number.trim()));
   return board.rows
     .filter((row) => isClosed(row.status))
     .flatMap((row) => {
       const number = row.number.trim();
-      if (!ITEM_NUMBER.test(number) || numbers.indexOf(number) !== numbers.lastIndexOf(number))
-        return [];
+      if (!ITEM_NUMBER.test(number) || repeated.has(number)) return [];
       if (live.some((entry) => isItemFor(entry.name, number))) return [];
       const file = rowFileOf(row, board, record);
       const there = archived.filter((entry) => isItemFor(entry.name, number));
@@ -411,10 +417,10 @@ function migrateBoard(markdown: string, git: boolean): BoardPart {
   if (parsed === null) return empty;
 
   const numbers = sectionNumbers(markdown);
-  const twice = [...new Set(numbers.filter((n, i) => numbers.indexOf(n) !== i))];
+  const twice = [...duplicates(numbers)];
   const rowNumbers = parsed.rows.map((row) => row.number.trim()).filter((n) => n !== '');
   const unrowed = [...new Set(numbers.filter((n) => !rowNumbers.includes(n)))];
-  const rowTwice = [...new Set(rowNumbers.filter((n, i) => rowNumbers.indexOf(n) !== i))];
+  const rowTwice = [...duplicates(rowNumbers)];
 
   const blocks = parsed.rows.flatMap((row) =>
     itemBlock(markdown, row)

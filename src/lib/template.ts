@@ -25,5 +25,10 @@ export async function filledTemplate(
 }
 
 export function leftoverTokens(text: string): string[] {
-  return [...new Set([...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1] as string))];
+  const tokens = new Set<string>();
+  for (const match of text.matchAll(/\{\{(\w+)\}\}/g)) {
+    const token = match[1];
+    if (token !== undefined) tokens.add(token);
+  }
+  return [...tokens];
 }

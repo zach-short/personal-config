@@ -23,12 +23,13 @@ export type Board = { columns: BoardColumns; header: string[]; rows: BoardRow[] 
 export function parseBoard(markdown: string): Board | null {
   const lines = proseLines(markdown);
   const index = lines.findIndex(({ text }) => isHeaderRow(text));
-  const header = lines[index];
-  if (!header) return null;
+  const headerLine = lines[index];
+  if (!headerLine) return null;
 
-  const columns = headerColumns(header.text);
+  const header = cellsOf(headerLine.text);
+  const columns = headerColumns(header);
   const rows: BoardRow[] = [];
-  let previous = header.line;
+  let previous = headerLine.line;
 
   for (const line of lines.slice(index + 1)) {
     if (line.line !== previous + 1 || !line.text.trimStart().startsWith('|')) break;
@@ -36,7 +37,7 @@ export function parseBoard(markdown: string): Board | null {
     const cells = cellsOf(line.text);
     if (!isSeparator(cells)) rows.push(rowOf(cells, line.text, line.line, columns));
   }
-  return { columns, header: cellsOf(header.text), rows };
+  return { columns, header, rows };
 }
 
 function rowOf(cells: string[], text: string, line: number, columns: BoardColumns): BoardRow {
@@ -60,8 +61,8 @@ export function cellsOf(text: string): string[] {
     .map((c) => c.trim());
 }
 
-function headerColumns(header: string): BoardColumns {
-  const names = cellsOf(header).map((c) => c.toLowerCase());
+function headerColumns(cells: string[]): BoardColumns {
+  const names = cells.map((c) => c.toLowerCase());
   return {
     number: names.indexOf('#'),
     task: names.indexOf('task'),

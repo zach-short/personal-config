@@ -44,13 +44,12 @@ const OPTIONS = {
   v: { type: 'boolean', short: 'v', default: false },
 } as const;
 
-export function parseCli(argv: string[]): Cli {
-  const { values, positionals } = parseArgs({
-    args: argv,
-    allowPositionals: true,
-    options: OPTIONS,
-  });
+function parseOptions(argv: string[]) {
+  return parseArgs({ args: argv, allowPositionals: true, options: OPTIONS });
+}
 
+export function parseCli(argv: string[]): Cli {
+  const { values, positionals } = parseOptions(argv);
   const [first, ...rest] = positionals;
   return {
     command: resolveCommand(
@@ -76,26 +75,27 @@ export function parseCli(argv: string[]): Cli {
 }
 
 export function checkUsage(argv: string[]): string | null {
-  let positionals: string[];
+  let parsed: ReturnType<typeof parseOptions>;
   try {
-    positionals = parseArgs({
-      args: argv,
-      allowPositionals: true,
-      options: OPTIONS,
-    }).positionals;
+    parsed = parseOptions(argv);
   } catch (error) {
     return optionProblem(error);
   }
 
+  const { values, positionals } = parsed;
   const [first] = positionals;
-  if (first === undefined || isCommand(first)) {
-    return keepProblem(argv, 'keep', 'steps') ?? keepProblem(argv, 'log-days', 'days');
-  }
-  return commandProblem(first);
+  if (first !== undefined && !isCommand(first)) return commandProblem(first);
+  return (
+    keepProblem(values.keep, 'keep', 'steps') ??
+    keepProblem(values['log-days'], 'log-days', 'days')
+  );
 }
 
-function keepProblem(argv: string[], flag: 'keep' | 'log-days', unit: string): string | null {
-  const raw = parseArgs({ args: argv, allowPositionals: true, options: OPTIONS }).values[flag];
+function keepProblem(
+  raw: string | undefined,
+  flag: 'keep' | 'log-days',
+  unit: string,
+): string | null {
   if (raw === undefined || keepValue(raw) !== null) return null;
   return [
     `personal-config: --${flag} needs a whole number of ${unit}, not '${raw}'`,

@@ -2,6 +2,8 @@ const SEPARATOR = String.raw`\s*[,—-]\s*`;
 
 const HASH = '([0-9a-f]{7,40})(?![0-9a-z])';
 
+const DONE = new RegExp(`^DONE${SEPARATOR}(.+)$`);
+
 const COMMITTED = new RegExp(`^COMMITTED${SEPARATOR}(.+?)\\s*,\\s*${HASH}\\s*(.*)$`);
 
 export function isDone(status: string): boolean {
@@ -17,7 +19,7 @@ export function isClosed(status: string): boolean {
 }
 
 export function doneRecord(status: string): string | null {
-  return status.match(new RegExp(`^DONE${SEPARATOR}(.+)$`))?.[1]?.trim() ?? null;
+  return status.match(DONE)?.[1]?.trim() ?? null;
 }
 
 export type CommittedCell = { record: string; hash: string; rest: string };

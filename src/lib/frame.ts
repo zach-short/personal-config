@@ -589,13 +589,7 @@ function reviewScreen(state: State, message: string, window: string[], yes: bool
     state,
     flow.review,
     [
-      heading(
-        paint,
-        flow.steps[flow.review] ?? '',
-        flow.review + 1,
-        flow.steps.length,
-        inner(state),
-      ),
+      stepHeading(state, flow.review),
       '',
       ...window,
       '',
@@ -611,17 +605,7 @@ function startWrite(state: State, message: string): void {
   state.notes = [];
   const { paint } = state.io;
   const { flow } = state;
-  const body = [
-    heading(
-      paint,
-      flow.steps[flow.write] ?? '',
-      flow.write + 1,
-      flow.steps.length,
-      inner(state),
-    ),
-    '',
-    paint.muted(message),
-  ];
+  const body = [stepHeading(state, flow.write), '', paint.muted(message)];
   drawScreen(draw(state, flow.write, body, []), state.io.output);
 }
 
@@ -632,7 +616,7 @@ function doneScreen(state: State): string {
     state,
     flow.done,
     [
-      heading(paint, flow.doneTitle, flow.done + 1, flow.steps.length, inner(state)),
+      stepHeading(state, flow.done, flow.doneTitle),
       '',
       ...trimmed(state.notes)
         .filter((l) => l.trim() !== '')
@@ -646,17 +630,11 @@ function doneScreen(state: State): string {
 }
 
 function endScreen(state: State): string {
-  const { paint } = state.io;
   const said = trimmed(state.notes);
-  const title = state.flow.steps[state.step] ?? '';
   return draw(
     state,
     state.step,
-    [
-      heading(paint, title, state.step + 1, state.flow.steps.length, inner(state)),
-      '',
-      ...said.slice(-(bodyRoom(state) - 2)),
-    ],
+    [stepHeading(state, state.step), '', ...said.slice(-(bodyRoom(state) - 2))],
     [],
   );
 }
@@ -678,10 +656,7 @@ function screen(state: State, spec: Ask): string {
   const { paint } = state.io;
   const width = inner(state);
   const list = spec.cursor < 0 ? spec.list : choices(paint, spec.list, spec.cursor);
-  const top = [
-    heading(paint, stepTitle(state), state.step + 1, state.flow.steps.length, width),
-    '',
-  ];
+  const top = [stepHeading(state, state.step, stepTitle(state), width), ''];
   const ask = wrap(spec.ask, width).map((l) => paint.bold(l));
   const hint = spec.tail.flatMap((t) => wrap(t, width)).map((l) => paint.muted(l));
   const tail = hint.length > 0 ? ['', ...hint] : [];
@@ -691,6 +666,15 @@ function screen(state: State, spec: Ask): string {
     fitted(state, top, trimmed(state.notes), ask, list, spec.cursor, tail),
     spec.hints,
   );
+}
+
+function stepHeading(
+  state: State,
+  step: number,
+  title: string = state.flow.steps[step] ?? '',
+  width: number = inner(state),
+): string {
+  return heading(state.io.paint, title, step + 1, state.flow.steps.length, width);
 }
 
 function stepTitle(state: State): string {
