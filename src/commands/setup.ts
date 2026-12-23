@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { dirname } from 'node:path';
+import { dirname, resolve, sep } from 'node:path';
 import * as p from '@clack/prompts';
 import { priorRender } from '../doctor/rerender.ts';
 import {
@@ -23,6 +23,7 @@ import {
   contractHome,
   expandHome,
 } from '../lib/paths.ts';
+import { readGenerated } from '../lib/repo-config.ts';
 import {
   clearCheckpoint,
   describeCheckpoint,
@@ -249,11 +250,28 @@ export async function planEverything(
   const rendered = (await Promise.all(contexts.map(renderAll))).flat();
   const files = await pruneHooks(dedupe(rendered), rendered);
   const resolved = await resolvePlan(files, await prior(files));
-  return [
+  return outsideHandWritten(repos, [
     ...resolved,
     ...(await leftovers(files)),
     ...(await scriptLeftovers(files, resolved)),
-  ];
+  ]);
+}
+
+async function outsideHandWritten(
+  repos: RepoPlan[],
+  changes: PlannedChange[],
+): Promise<PlannedChange[]> {
+  const roots: string[] = [];
+  for (const { scan } of repos) {
+    if (await readGenerated(scan.path)) continue;
+    say(
+      `  ${scan.name}: "generated" is false in .personal-config.json — nothing is written here.`,
+    );
+    roots.push(resolve(scan.path) + sep);
+  }
+  return changes.filter(
+    ({ file }) => !roots.some((root) => resolve(file.path).startsWith(root)),
+  );
 }
 
 export type PriorSource = (files: PlannedFile[]) => Promise<PriorRender>;

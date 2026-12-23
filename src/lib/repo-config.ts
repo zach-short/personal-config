@@ -37,6 +37,15 @@ export async function readStandardPath(repoDir: string): Promise<string | null> 
   return stringAt(await readRepoJson(repoDir), 'standardPath');
 }
 
+/**
+ * `"generated": false` keeps the board commands working in a repo whose instructions are written
+ * by hand: `setup`, `init` and `profile apply` then write nothing there.
+ */
+export async function readGenerated(repoDir: string): Promise<boolean> {
+  const parsed = await readRepoJson(repoDir);
+  return !(isRecord(parsed) && parsed.generated === false);
+}
+
 export async function readWorktreePath(repoDir: string): Promise<string | null> {
   return stringAt(await readRepoJson(repoDir), 'worktreePath');
 }

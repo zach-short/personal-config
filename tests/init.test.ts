@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { repoRoot } from '../src/lib/paths.ts';
 import { cleanup, tempDir } from './helpers.ts';
@@ -202,6 +202,18 @@ describe('init in a folder it set up before', () => {
     expect(run.stdout).toContain(
       'This folder is set up as non-code, full, git; your global rules and skills were set up for code, full, git. `init` leaves them as they are. Run `personal-config setup` to change them.',
     );
+  });
+
+  test('a folder with "generated": false keeps every file as it is', async () => {
+    const dir = await folder(work, 'hand-written');
+    const settings = '{ "generated": false, "archiveHome": "~/archive/x" }\n';
+    await writeFile(join(dir, '.personal-config.json'), settings);
+
+    const run = await cli(['init', dir, '--yes'], home);
+    expect(run.code).toBe(0);
+    expect(run.stdout).toContain('nothing is written here');
+    expect((await readdir(dir)).sort()).toEqual(['.personal-config.json', 'draft.md']);
+    expect(await Bun.file(join(dir, '.personal-config.json')).text()).toBe(settings);
   });
 
   test('the person`s saved answer wins over the folder`s old copy of it', async () => {

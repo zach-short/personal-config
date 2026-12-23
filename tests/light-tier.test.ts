@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { exists } from '../src/lib/disk.ts';
 import { repoRoot } from '../src/lib/paths.ts';
 import { cleanup, tempDir } from './helpers.ts';
 
@@ -11,8 +12,16 @@ async function profileLight(): Promise<string> {
   return JSON.parse(raw).models.light;
 }
 
-async function setupZach(home: string, projects: string) {
-  const args = ['setup', '--profile', 'zach', '--yes', '--force', '--projects-dir', projects];
+async function zachWithRouting(dir: string): Promise<string> {
+  const profile = JSON.parse(await readFile(join(repoRoot(), 'profiles', 'zach.json'), 'utf8'));
+  profile.answers.modelRouting = 'delegate-or-stop';
+  const path = join(dir, 'profile.json');
+  await writeFile(path, JSON.stringify(profile));
+  return path;
+}
+
+async function setup(home: string, projects: string, source: string[]) {
+  const args = ['setup', ...source, '--yes', '--force', '--projects-dir', projects];
   const proc = Bun.spawn(['bun', 'run', CLI, ...args], {
     cwd: repoRoot(),
     env: { ...process.env, HOME: home },
@@ -24,13 +33,27 @@ async function setupZach(home: string, projects: string) {
 }
 
 describe('the zach profile under --yes', () => {
-  test('names the profile Light model in the tier table and the saved config', async () => {
+  test('writes nothing into ~/.claude, because those files are written by hand', async () => {
+    const home = await tempDir('pc-home-');
+    const projects = await tempDir('pc-projects-');
+    try {
+      const result = await setup(home, projects, ['--profile', 'zach']);
+      expect(result.stderr).toBe('');
+      expect(result.code).toBe(0);
+      expect(await exists(join(home, '.claude'))).toBe(false);
+    } finally {
+      await cleanup(home);
+      await cleanup(projects);
+    }
+  });
+
+  test('with routing on, names the profile Light model in the tier table and the saved config', async () => {
     const light = await profileLight();
     expect(light).not.toBe('');
     const home = await tempDir('pc-home-');
     const projects = await tempDir('pc-projects-');
     try {
-      const result = await setupZach(home, projects);
+      const result = await setup(home, projects, ['--from', await zachWithRouting(home)]);
       expect(result.stderr).toBe('');
       expect(result.code).toBe(0);
 
