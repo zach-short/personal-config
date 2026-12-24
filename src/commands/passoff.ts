@@ -40,7 +40,7 @@ const USAGE = [
 
 /**
  * The shape `--json` prints, as a version a reader checks before it reads a field. Any change to
- * a field's name, type or meaning bumps it, and the README's `passoff` section says what changed.
+ * a field's name, type or meaning bumps it, and the `passoff` section of REFERENCE.md says what changed.
  * 1: the first shape (row 123, 2026-10-17).
  */
 export const PASSOFF_JSON_SCHEMA = 1;
